@@ -4,6 +4,9 @@ export const MAX_EDITOR_FONT_SIZE = 22
 export const DEFAULT_MENU_FONT_SIZE = 13
 export const MIN_MENU_FONT_SIZE = 12
 export const MAX_MENU_FONT_SIZE = 20
+export const DEFAULT_SUPPORTING_TEXT_SCALE = 100
+export const MIN_SUPPORTING_TEXT_SCALE = 100
+export const MAX_SUPPORTING_TEXT_SCALE = 200
 export const ACCESSIBILITY_STORAGE_KEY = 'plumbago.accessibility.v1'
 
 export function normalizeEditorFontSize(value) {
@@ -18,10 +21,17 @@ export function normalizeMenuFontSize(value) {
   return Math.min(MAX_MENU_FONT_SIZE, Math.max(MIN_MENU_FONT_SIZE, numeric))
 }
 
+export function normalizeSupportingTextScale(value) {
+  const numeric = Math.round(Number(value) / 10) * 10
+  if (!Number.isFinite(numeric)) return DEFAULT_SUPPORTING_TEXT_SCALE
+  return Math.min(MAX_SUPPORTING_TEXT_SCALE, Math.max(MIN_SUPPORTING_TEXT_SCALE, numeric))
+}
+
 function normalizePreferences(preferences = {}) {
   return {
     editorFontSize: normalizeEditorFontSize(preferences.editorFontSize),
     menuFontSize: normalizeMenuFontSize(preferences.menuFontSize),
+    supportingTextScale: normalizeSupportingTextScale(preferences.supportingTextScale),
   }
 }
 
@@ -44,5 +54,6 @@ export function applyAccessibilityPreferences(preferences, root = globalThis.doc
   const normalized = saveAccessibilityPreferences(preferences)
   root?.style?.setProperty('--editor-font-size', `${normalized.editorFontSize}px`)
   root?.style?.setProperty('--menu-font-size', `${normalized.menuFontSize}px`)
+  root?.style?.setProperty('--supporting-text-scale', String(normalized.supportingTextScale / 100))
   return normalized
 }

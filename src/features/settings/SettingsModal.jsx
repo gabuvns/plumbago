@@ -1,11 +1,11 @@
 import { createElement, useEffect, useState } from 'react'
-import { Accessibility, AlertTriangle, ArrowUpRight, Bug, ClipboardCopy, ExternalLink, FileText, FolderOpen, GitBranch, Github, Globe2, HardDrive, Heart, ImagePlus, Info, Languages, LoaderCircle, Plug, Plus, Rocket, Save, SlidersHorizontal, Terminal, UploadCloud } from 'lucide-react'
+import { Accessibility, AlertTriangle, ArrowUpRight, Bug, ClipboardCopy, ExternalLink, FileText, FolderOpen, GitBranch, Github, Globe2, HardDrive, Heart, ImagePlus, Info, Languages, LoaderCircle, LockKeyhole, Plug, Plus, Rocket, Save, SlidersHorizontal, Terminal, UploadCloud } from 'lucide-react'
 import { api } from '../../app/api'
 import { Modal } from '../../components/ui/Modal'
 import { supportedLanguages, useI18n } from '../../i18n'
 import { friendlyError } from '../../lib/errors'
 import { hugoDiagnostics, hugoEnvironment, hugoInstallUrl } from '../../lib/hugo'
-import { MAX_EDITOR_FONT_SIZE, MAX_MENU_FONT_SIZE, MIN_EDITOR_FONT_SIZE, MIN_MENU_FONT_SIZE, normalizeEditorFontSize, normalizeMenuFontSize } from '../../lib/accessibility'
+import { MAX_EDITOR_FONT_SIZE, MAX_MENU_FONT_SIZE, MAX_SUPPORTING_TEXT_SCALE, MIN_EDITOR_FONT_SIZE, MIN_MENU_FONT_SIZE, MIN_SUPPORTING_TEXT_SCALE, normalizeEditorFontSize, normalizeMenuFontSize, normalizeSupportingTextScale } from '../../lib/accessibility'
 import { UpdatePanel } from './UpdatePanel'
 
 const PROJECT_LINKS = {
@@ -88,6 +88,10 @@ export function SettingsModal({ context, accessibility, onAccessibilityChange, o
     onAccessibilityChange({ ...accessibility, menuFontSize: normalizeMenuFontSize(event.currentTarget.value) })
   }
 
+  function changeSupportingTextScale(event) {
+    onAccessibilityChange({ ...accessibility, supportingTextScale: normalizeSupportingTextScale(event.currentTarget.value) })
+  }
+
   const categories = [
     { id: 'general', icon: SlidersHorizontal, label: t('settings.category.general'), copy: t('settings.category.generalCopy') },
     { id: 'accessibility', icon: Accessibility, label: t('settings.category.accessibility'), copy: t('settings.category.accessibilityCopy') },
@@ -141,6 +145,18 @@ export function SettingsModal({ context, accessibility, onAccessibilityChange, o
 
           {activeCategory === 'accessibility' && <section className="settings-section accessibility-settings">
             <div className="settings-heading"><Accessibility size={18} /><div><h3>{t('accessibility.title')}</h3><p>{t('accessibility.copy')}</p></div></div>
+            <div className="supporting-text-setting">
+              <div className="font-size-setting">
+                <label htmlFor="supporting-text-size">{t('accessibility.supportingTextSize')}<output htmlFor="supporting-text-size">{t('accessibility.supportingTextValue', { size: accessibility.supportingTextScale })}</output></label>
+                <input id="supporting-text-size" type="range" min={MIN_SUPPORTING_TEXT_SCALE} max={MAX_SUPPORTING_TEXT_SCALE} step="10" value={accessibility.supportingTextScale} aria-describedby="supporting-text-size-help" onInput={changeSupportingTextScale} onChange={changeSupportingTextScale} />
+                <small id="supporting-text-size-help">{t('accessibility.supportingTextHelp')}</small>
+              </div>
+              <div className="supporting-text-preview" style={{ '--preview-supporting-text-scale': accessibility.supportingTextScale / 100 }} aria-live="polite" aria-label={t('accessibility.supportingPreviewLabel')}>
+                <small>{t('accessibility.preview')}</small>
+                <span>{t('settings.navigationCopy')}</span>
+                <div><LockKeyhole size={18} /><p><strong>{t('editor.protectedTitle')}</strong>{t('editor.protectedCopy')}</p></div>
+              </div>
+            </div>
             <div className="accessibility-setting-grid">
               <div>
                 <div className="font-size-setting">
