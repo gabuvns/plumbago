@@ -159,7 +159,7 @@ Definition of done: a writer can install and meaningfully customize a supported 
 
 ### 1.1.0 — Trusted first publish
 
-Status: release candidate
+Status: released on 2026-08-22 — [v1.1.0](https://github.com/gabuvns/plumbago/releases/tag/v1.1.0)
 
 - [x] Combine blog health, design, first content, GitHub, preview, and deployment into one resumable launch guide.
 - [x] Detect completed work automatically, recommend one next action, and let established custom sites skip optional guidance without hiding the underlying tools.

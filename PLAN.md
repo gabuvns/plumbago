@@ -2,7 +2,7 @@
 
 This file tracks the active milestone. The longer product sequence and definitions of done live in [ROADMAP.md](ROADMAP.md).
 
-## Active milestone: 1.1.0 — Trusted first publish
+## Completed milestone: 1.1.0 — Trusted first publish
 
 Goal: a writer always understands the next safe step from local Hugo folder to verified public site, without being trapped in a wizard or asked to reconstruct the workflow from separate screens.
 
@@ -20,10 +20,12 @@ Goal: a writer always understands the next safe step from local Hugo folder to v
 
 - [x] EN-US and PT-BR keys remain in parity.
 - [x] Progress derivation, persistence, diagnostics redaction, IPC, and signing-workflow regression tests pass.
-- [ ] `npm test`, `npm run check`, and `npm audit --audit-level=high` pass.
+- [x] `npm test`, `npm run check`, and `npm audit --audit-level=high` pass.
 - [x] Browser demos cover a new blog, an established custom blog, a resumed guide, and a live site without console errors.
-- [ ] Windows, Linux, macOS Intel, and macOS Apple Silicon packages build; signing state is reported honestly.
-- [ ] Close `CHANGELOG.md`, bump package metadata, tag `v1.1.0`, publish the GitHub Release, and verify every platform asset.
+- [x] Windows, Linux, macOS Intel, and macOS Apple Silicon packages build; signing state is reported honestly.
+- [x] Close `CHANGELOG.md`, bump package metadata, tag `v1.1.0`, publish the GitHub Release, and verify every platform asset.
+
+Released on 2026-08-22: [Plumbago v1.1.0 — Trusted first publish](https://github.com/gabuvns/plumbago/releases/tag/v1.1.0). The next planned milestone is 1.2.0 — Writing studio.
 
 ## Completed milestone: 0.7.1 — GitHub Connect
 
