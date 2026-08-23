@@ -481,7 +481,7 @@ button { color: inherit; }
 .hugo-help-actions { display: flex; gap: 6px; }
 .hugo-help-actions .button { min-height: 30px; padding-inline: 9px; font-size: 8px; }
 .update-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 11px; margin-top: 13px; padding: 12px; color: var(--brand); border: 1px solid #ddd9ec; border-radius: 8px; background: #f8f7fc; }
-.update-card.available, .update-card.downloading { color: var(--brand); border-color: #c7c3ec; background: #f4f2fc; }
+.update-card.available, .update-card.downloading, .update-card.installing { color: var(--brand); border-color: #c7c3ec; background: #f4f2fc; }
 .update-card.up-to-date, .update-card.downloaded { color: var(--green-ink); border-color: #cfe0d5; background: #f1f7f3; }
 .update-card.error { color: #98424b; border-color: #e5c4c7; background: #fff4f5; }
 .update-state-icon { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 50%; background: currentColor; }
@@ -491,6 +491,7 @@ button { color: inherit; }
 .update-copy p { margin: 3px 0 0; color: #827a73; font-size: var(--supporting-text); line-height: 1.5; }
 .update-copy small { max-height: none; display: block; overflow: hidden; margin-top: 6px; color: #8d847e; font-size: var(--supporting-text-small); line-height: 1.5; white-space: pre-line; }
 .update-copy .update-manual-note { color: #765f6c; font-weight: 600; }
+.update-copy .update-automatic-note { color: var(--green-ink); font-weight: 700; }
 .update-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .update-actions .button { min-height: 31px; padding-inline: 10px; font-size: 8px; }
 .update-progress { height: 4px; margin-top: 8px; overflow: hidden; border-radius: 4px; background: #dedbee; }

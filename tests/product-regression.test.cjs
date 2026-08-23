@@ -82,12 +82,17 @@ test('executa o CI em todo push e pull request', () => {
 test('publica os metadados necessários para atualizações automáticas', () => {
   const packageJson = JSON.parse(read('package.json'))
   const workflow = YAML.parse(read('.github/workflows/release.yml'))
+  const updater = read('electron/core/updater.cjs')
+  const installer = read('electron/core/update-install.cjs')
   const targets = workflow.jobs.build.strategy.matrix.include
   const linux = targets.find((target) => target.artifact === 'linux-x64')
   const windows = targets.find((target) => target.artifact === 'windows-x64')
   assert.equal(packageJson.build.publish.provider, 'github')
   assert.equal(packageJson.build.publish.owner, 'gabuvns')
   assert.equal(packageJson.build.publish.repo, 'plumbago')
+  assert.equal(packageJson.build.nsis.oneClick, false)
+  assert.match(updater, /installSilentlyAndRestart\(autoUpdater\)/)
+  assert.match(installer, /quitAndInstall\(true, true\)/)
   assert.match(windows.files, /latest\.yml/)
   assert.match(windows.files, /\.exe\.blockmap/)
   assert.match(linux.files, /latest-linux\.yml/)

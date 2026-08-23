@@ -1,6 +1,7 @@
 const { app } = require('electron')
 const { autoUpdater } = require('electron-updater')
 const { checkLatestRelease, RELEASES_URL } = require('../services/updates.cjs')
+const { installSilentlyAndRestart } = require('./update-install.cjs')
 
 let configured = false
 let status = null
@@ -84,8 +85,14 @@ async function downloadUpdate() {
 
 function installUpdate() {
   if (status?.state !== 'downloaded') throw new Error('Download the Plumbago update before installing it.')
-  setImmediate(() => autoUpdater.quitAndInstall(false, true))
-  return true
+  status = { ...status, state: 'installing', progress: 100, error: '' }
+  try {
+    installSilentlyAndRestart(autoUpdater)
+    return status
+  } catch (error) {
+    status = { ...status, state: 'error', error: publicError(error) }
+    return status
+  }
 }
 
 module.exports = { checkForUpdates, downloadUpdate, installUpdate, updateStatus }
