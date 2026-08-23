@@ -125,6 +125,10 @@ test('mantém as entradas principais como fachadas modulares', () => {
     'src/app/App.jsx',
     'src/components/ui/Modal.jsx',
     'src/features/editor/Editor.jsx',
+    'src/features/editor/WritingToolsModal.jsx',
+    'src/features/editor/PasteReviewModal.jsx',
+    'src/features/editor/PostOutline.jsx',
+    'src/lib/writing-studio.js',
     'src/features/publishing/GitHubSetupModal.jsx',
     'src/features/publishing/DeploymentSetupModal.jsx',
     'src/features/history/HistoryModal.jsx',
@@ -183,6 +187,30 @@ test('mantém as entradas principais como fachadas modulares', () => {
   assert.match(electronEntry, /services\/content\.cjs/)
   assert.ok(electronEntry.split('\n').length <= 30, 'o serviço Electron deve continuar sendo apenas uma fachada')
   for (const file of expectedModules) assert.ok(fs.existsSync(path.join(root, file)), `${file} não encontrado`)
+})
+
+test('keeps the Writing Studio portable, Hugo-aware, and connected across process boundaries', () => {
+  const editor = read('src/features/editor/Editor.jsx')
+  const tools = read('src/features/editor/WritingToolsModal.jsx')
+  const content = read('electron/services/content.cjs')
+  const preload = read('electron/preload.cjs')
+  const demo = read('src/demo.js')
+  const writing = read('src/lib/writing-studio.js')
+
+  assert.match(editor, /<WritingToolsModal/)
+  assert.match(editor, /<PasteReviewModal/)
+  assert.match(editor, /<PostOutline/)
+  assert.match(editor, /undoEdit/)
+  assert.match(tools, /createInternalLink/)
+  assert.match(writing, /relref/)
+  assert.match(writing, /<!--more-->/)
+  assert.match(writing, /shortcode\('figure'/)
+  assert.match(content, /--kind/)
+  assert.match(content, /copyBundleResources/)
+  assert.match(preload, /listArchetypes:/)
+  assert.match(preload, /duplicatePost:/)
+  assert.match(demo, /listArchetypes:/)
+  assert.match(demo, /duplicatePost:/)
 })
 
 test('mantém a sincronização externa, exclusão e atalhos local/público visíveis no produto', () => {

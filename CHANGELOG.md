@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+## 1.2.0 — 2026-08-22
+
+- Turn the editor into a source-transparent Writing Studio with portable rich blocks, built-in Hugo shortcodes, safe paste review, outline navigation, and internal links.
+- Use the blog's own Hugo archetypes when creating posts and duplicate page bundles as collision-safe drafts.
+- Add bounded whole-post undo and redo with keyboard shortcuts while keeping autosave and external revision protection intact.
+
 ## 1.1.0 — 2026-08-22
 
 - Add a resumable first-publish guide that turns Plumbago's existing setup, design, writing, GitHub, preview, and deployment tools into one writer-first journey.

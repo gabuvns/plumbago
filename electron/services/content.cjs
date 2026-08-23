@@ -242,6 +242,43 @@ function slugify(value) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
 
+function archetypeId(value) {
+  const id = String(value || '').trim().toLowerCase()
+  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) throw new Error('Choose a valid Hugo archetype.')
+  return id
+}
+
+async function archetypesIn(directory, origin, theme = '') {
+  const entries = await fs.readdir(directory, { withFileTypes: true }).catch(() => [])
+  const output = []
+  for (const entry of entries) {
+    let file = ''
+    let id = ''
+    if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
+      file = path.join(directory, entry.name)
+      id = path.basename(entry.name, path.extname(entry.name))
+    } else if (entry.isDirectory()) {
+      const candidate = path.join(directory, entry.name, 'index.md')
+      if (await fs.stat(candidate).then((stat) => stat.isFile()).catch(() => false)) { file = candidate; id = entry.name }
+    }
+    if (!file) continue
+    const raw = await fs.readFile(file, 'utf8').catch(() => '')
+    const body = raw.replace(/^---[\s\S]*?---\s*/m, '').replace(/^\+\+\+[\s\S]*?\+\+\+\s*/m, '').replace(/{{[\s\S]*?}}/g, '').trim()
+    output.push({ id: archetypeId(id), name: id.replace(/[-_]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()), origin, theme, hasBody: Boolean(body), preview: body.replace(/[#>*_`[\]]/g, '').replace(/\s+/g, ' ').slice(0, 140) })
+  }
+  return output
+}
+
+async function listArchetypes(root, theme = '') {
+  const project = await archetypesIn(path.join(root, 'archetypes'), 'project')
+  const themeItems = theme ? await archetypesIn(path.join(root, 'themes', path.basename(String(theme)), 'archetypes'), 'theme', path.basename(String(theme))) : []
+  const combined = [...project, ...themeItems]
+  const byId = new Map()
+  for (const item of combined) if (!byId.has(item.id)) byId.set(item.id, item)
+  if (!byId.has('default')) byId.set('default', { id: 'default', name: 'Default', origin: 'built-in', theme: '', hasBody: false, preview: '' })
+  return [...byId.values()].sort((a, b) => (a.id === 'default' ? -1 : b.id === 'default' ? 1 : a.name.localeCompare(b.name)))
+}
+
 async function createPost(root, input) {
   const slug = slugify(input.slug || input.title)
   const language = String(input.language || 'pt-br').toLowerCase().replace(/[^a-z-]/g, '')
@@ -252,7 +289,9 @@ async function createPost(root, input) {
     if (error.message.includes('Já existe')) throw error
   })
   await ensureContentLanguages(root, [language])
-  await runHugo(root, ['new', 'content', `posts/${slug}/index.${language}.md`])
+  const selectedArchetype = input.archetype ? archetypeId(input.archetype) : ''
+  const kind = selectedArchetype === 'default' ? '' : selectedArchetype
+  await runHugo(root, ['new', 'content', ...(kind ? ['--kind', kind] : []), `posts/${slug}/index.${language}.md`])
   const post = await readPost(root, id)
   return savePost(root, {
     ...post,
@@ -264,6 +303,57 @@ async function createPost(root, input) {
     draft: true,
     translationKey: input.translationKey || slug,
   })
+}
+
+async function copyBundleResources(sourceDirectory, destinationDirectory) {
+  const entries = await fs.readdir(sourceDirectory, { withFileTypes: true })
+  for (const entry of entries) {
+    if (entry.isSymbolicLink() || (entry.isFile() && entry.name.toLowerCase().endsWith('.md'))) continue
+    const source = path.join(sourceDirectory, entry.name)
+    const destination = path.join(destinationDirectory, entry.name)
+    if (entry.isDirectory()) {
+      await fs.mkdir(destination, { recursive: true })
+      await copyBundleResources(source, destination)
+    } else if (entry.isFile()) await fs.copyFile(source, destination)
+  }
+}
+
+async function duplicatePost(root, id, input = {}) {
+  const sourceAbsolute = contentPath(root, id)
+  const sourceRaw = await fs.readFile(sourceAbsolute, 'utf8')
+  const sourcePost = await readPost(root, id)
+  const language = languageFromId(id)
+  const initialSlug = slugify(input.slug || `${sourcePost.title}-copy`) || 'post-copy'
+  let slug = initialSlug
+  let counter = 2
+  let destinationId = `content/posts/${slug}/index.${language}.md`
+  while (await fs.stat(path.dirname(contentPath(root, destinationId))).catch(() => null)) {
+    slug = `${initialSlug}-${counter++}`
+    destinationId = `content/posts/${slug}/index.${language}.md`
+  }
+  const destinationAbsolute = contentPath(root, destinationId)
+  const destinationDirectory = path.dirname(destinationAbsolute)
+  await ensureContentLanguages(root, [language])
+  await fs.mkdir(destinationDirectory, { recursive: false })
+  try {
+    await copyBundleResources(path.dirname(sourceAbsolute), destinationDirectory)
+    const parsed = parsePostSource(sourceRaw)
+    const data = {
+      ...parsed.data,
+      title: String(input.title || `${sourcePost.title} (Copy)`).trim(),
+      date: new Date().toISOString().slice(0, 10),
+      draft: true,
+      translationKey: slug,
+    }
+    delete data.publishDate
+    delete data.expiryDate
+    delete data.lastmod
+    await fs.writeFile(destinationAbsolute, serializePostSource(data, parsed.content, parsed.format), 'utf8')
+    return readPost(root, destinationId)
+  } catch (error) {
+    await fs.rm(destinationDirectory, { recursive: true, force: true })
+    throw error
+  }
 }
 
 async function deletePost(root, id) {
@@ -461,11 +551,13 @@ async function importBloggerExport(root, filePath, options = {}, validateBlog = 
 module.exports = {
   contentPath,
   createPost,
+  duplicatePost,
   deletePost,
   importBloggerExport,
   importImages,
   inspectBloggerExport,
   listPosts,
+  listArchetypes,
   parseBloggerExport,
   parseJsonFrontMatter,
   parsePostSource,

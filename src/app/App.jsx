@@ -330,6 +330,21 @@ export default function App() {
     } catch (error) { notify(friendlyError(error, t), 'error') } finally { setBusy(false) }
   }
 
+  async function duplicate() {
+    if (!post) return
+    setBusy(true)
+    try {
+      if (dirty && !(await performSave(post))) return
+      const created = await api.duplicatePost(post.id, { title: t('studio.copyTitle', { title: post.title }) })
+      await refreshPosts(created.id)
+      notify(t('notice.postDuplicated'))
+    } catch (error) {
+      notify(friendlyError(error, t), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function requestDelete(target) {
     try {
       setDeleteTarget(target.id === post?.id ? post : await api.readPost(target.id))
@@ -679,7 +694,7 @@ export default function App() {
           <div className="breadcrumbs"><span>{context.root.split(/[\\/]/).filter(Boolean).at(-1)}</span><b>/</b><strong>{post?.title || t('posts.title')}</strong></div>
           <div className="topbar-actions"><button className="button quiet" onClick={() => api.openPreview().catch((error) => notify(friendlyError(error, t), 'error'))}><Eye size={17} /> {t('top.preview')} <ArrowUpRight size={14} /></button>{site?.publicUrl && <button className="button quiet" onClick={openPublicSite} title={t('top.publicProvider', { provider: t(`hosting.${site.hostingProvider}`) })}><Globe2 size={17} /> {t('top.publicSite')} <ArrowUpRight size={14} /></button>}<button className="button quiet" onClick={showDeploy}><Rocket size={17} /> {t('top.deploy')}</button><button className="button primary" onClick={showPublish}><UploadCloud size={17} /> {t('top.publish')}</button><button className="icon-button" onClick={() => setSettingsOpen(true)} title={t('top.openSettings')}><Menu size={18} /></button></div>
         </header>
-        {post ? <Editor post={post} locked={publishedLocked} onUnlock={() => { setPublishedRevisionId(post.id); notify(t('editor.revisionStarted')) }} onChange={(change) => { if (publishedLocked) { notify(t('editor.lockedAction'), 'error'); return }; setSaveError(null); setPost((current) => ({ ...current, ...change })) }} onSave={save} onOpenImages={() => setImagesOpen(true)} onDropImages={addDroppedImages} saveState={{ saving, dirty, error: saveError }} /> : <div className="empty-editor"><FileText size={34} /><h2>{t('empty.title')}</h2><p>{t('empty.copy')}</p><button className="button primary" onClick={() => setNewPostOpen(true)}><Plus size={17} /> {t('posts.new')}</button></div>}
+        {post ? <Editor post={post} posts={posts} locked={publishedLocked} onUnlock={() => { setPublishedRevisionId(post.id); notify(t('editor.revisionStarted')) }} onChange={(change) => { if (publishedLocked) { notify(t('editor.lockedAction'), 'error'); return }; setSaveError(null); setPost((current) => ({ ...current, ...change })) }} onSave={save} onOpenImages={() => setImagesOpen(true)} onDropImages={addDroppedImages} onDuplicate={duplicate} saveState={{ saving, dirty, error: saveError }} /> : <div className="empty-editor"><FileText size={34} /><h2>{t('empty.title')}</h2><p>{t('empty.copy')}</p><button className="button primary" onClick={() => setNewPostOpen(true)}><Plus size={17} /> {t('posts.new')}</button></div>}
       </main>
       {launchGuideOpen && <LaunchGuide context={context} posts={posts} site={site} onClose={() => setLaunchGuideOpen(false)} onAction={handleLaunchAction} notify={notify} />}
       {newPostOpen && <NewPostModal onClose={() => { setNewPostOpen(false); resumeLaunchGuide() }} onCreate={create} busy={busy} />}

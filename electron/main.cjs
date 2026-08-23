@@ -188,6 +188,12 @@ function registerIpc() {
   ipcMain.handle('plumbago:read-post', (_event, id) => service.readPost(requireBlog(), id))
   ipcMain.handle('plumbago:save-post', (_event, post) => service.savePost(requireBlog(), post))
   ipcMain.handle('plumbago:create-post', (_event, input) => service.createPost(requireBlog(), input))
+  ipcMain.handle('plumbago:list-archetypes', async () => {
+    const root = requireBlog()
+    const context = await service.validateBlog(root)
+    return service.listArchetypes(root, context.theme)
+  })
+  ipcMain.handle('plumbago:duplicate-post', (_event, id, input) => service.duplicatePost(requireBlog(), id, input))
   ipcMain.handle('plumbago:delete-post', (_event, id) => service.deletePost(requireBlog(), id))
   ipcMain.handle('plumbago:taxonomy-index', () => service.taxonomyIndex(requireBlog()))
   ipcMain.handle('plumbago:taxonomy-preview-change', (_event, input) => service.previewTaxonomyChange(requireBlog(), input))

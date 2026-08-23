@@ -1633,6 +1633,56 @@ Esse post é um teste do Plumbago.
   await assert.rejects(service.savePost(temporaryRoot, { ...cleaned, body: 'Texto antigo' }), /changed outside Plumbago/i)
 })
 
+test('discovers Hugo archetypes and duplicates complete page bundles as drafts', async (t) => {
+  const temporaryRoot = await makeTemporaryDirectory('plumbago-writing-studio')
+  t.after(() => fs.rm(temporaryRoot, { recursive: true, force: true }))
+  await execFileAsync('hugo', ['new', 'site', temporaryRoot, '--force'])
+  await fs.writeFile(path.join(temporaryRoot, 'archetypes', 'essay.md'), `---
+title: "{{ replace .File.ContentBaseName "-" " " | title }}"
+draft: true
+customTemplateValue: keep-me
+---
+
+A guided opening.
+
+## Argument
+
+Develop the central idea here.
+`, 'utf8')
+
+  const archetypes = await service.listArchetypes(temporaryRoot)
+  assert.equal(archetypes[0].id, 'default')
+  assert.deepEqual(archetypes.find((item) => item.id === 'essay'), {
+    id: 'essay',
+    name: 'Essay',
+    origin: 'project',
+    theme: '',
+    hasBody: true,
+    preview: 'A guided opening. Argument Develop the central idea here.',
+  })
+
+  const standard = await service.createPost(temporaryRoot, { title: 'Standard draft', language: 'en-us', archetype: 'default' })
+  assert.equal(standard.title, 'Standard draft')
+  assert.equal(standard.draft, true)
+
+  const created = await service.createPost(temporaryRoot, { title: 'Portable essay', language: 'en-us', archetype: 'essay' })
+  assert.equal(created.title, 'Portable essay')
+  assert.match(created.body, /A guided opening\./)
+  assert.match(created.body, /## Argument/)
+  const createdDirectory = path.dirname(path.join(temporaryRoot, created.id))
+  await fs.writeFile(path.join(createdDirectory, 'diagram.png'), 'portable image', 'utf8')
+
+  const duplicate = await service.duplicatePost(temporaryRoot, created.id, { title: 'Portable essay revision' })
+  assert.equal(duplicate.title, 'Portable essay revision')
+  assert.equal(duplicate.draft, true)
+  assert.equal(duplicate.body, created.body)
+  assert.notEqual(duplicate.id, created.id)
+  assert.equal(await fs.readFile(path.join(path.dirname(path.join(temporaryRoot, duplicate.id)), 'diagram.png'), 'utf8'), 'portable image')
+  const duplicateSource = await fs.readFile(path.join(temporaryRoot, duplicate.id), 'utf8')
+  assert.match(duplicateSource, /customTemplateValue: keep-me/)
+  assert.doesNotMatch(duplicateSource, /publishDate:/)
+})
+
 test('inspeciona e importa um backup do Blogger como Markdown', async (t) => {
   assert.throws(
     () => service.parseBloggerExport('<!DOCTYPE feed [<!ENTITY payload "unsafe">]><feed />'),

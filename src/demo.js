@@ -409,6 +409,20 @@ export function createDemoBridge() {
     readPost: async (id) => fullPost(posts.find((post) => post.id === id)),
     savePost: async (post) => { if (demoQuery.get('autosave') === 'slow') await new Promise((resolve) => setTimeout(resolve, 700)); const saved = { ...post, revision: `demo-${Date.now()}` }; posts = posts.map((item) => item.id === post.id ? { ...item, ...saved } : item); return saved },
     createPost: async (input) => { const summary = { id: `content/posts/novo-post/index.${input.language}.md`, title: input.title, description: '', date: '2026-08-08', draft: true, language: input.language, featuredImage: '' }; posts.unshift(summary); return fullPost(summary) },
+    listArchetypes: async () => [
+      { id: 'default', name: 'Default', origin: 'project', theme: '', hasBody: false, preview: '' },
+      { id: 'essay', name: 'Essay', origin: 'project', theme: '', hasBody: true, preview: 'A clear opening, the central idea, and a thoughtful conclusion.' },
+      { id: 'review', name: 'Review', origin: 'theme', theme: context.theme, hasBody: true, preview: 'What it is, what worked, what could be better, and the verdict.' },
+    ],
+    duplicatePost: async (id, input = {}) => {
+      const source = posts.find((item) => item.id === id)
+      if (!source) throw new Error('Post not found.')
+      const slug = `${source.id.split('/')[2]}-copy-${Date.now()}`
+      const duplicate = { ...source, id: `content/posts/${slug}/index.${source.language}.md`, title: input.title || `${source.title} (Copy)`, date: '2026-08-22', draft: true, publishDate: '', expiryDate: '', revision: `demo-${Date.now()}` }
+      bodies[duplicate.id] = bodies[id] || ''
+      posts.unshift(duplicate)
+      return fullPost(duplicate)
+    },
     deletePost: async (id) => {
       const post = posts.find((item) => item.id === id)
       posts = posts.filter((item) => item.id !== id)

@@ -18,6 +18,8 @@ Your posts are still Markdown. Your images still live beside them. Your reposito
 
 Open your blog, choose a post, and start writing. Plumbago saves as you type, while a visible **Save now** button is always available. You can write in Markdown, use the visual editor, work side by side with a preview, or inspect the final rendered article. Posts that are already live open read-only; **Start a revision** deliberately unlocks one before you change it or publish the next version.
 
+The **Writing Studio** adds structure without hiding the source. Insert tables, callouts, code, footnotes, summaries, captioned figures, videos, and galleries only after seeing the exact portable Markdown or built-in Hugo shortcode. Build internal links by searching existing posts, navigate a live heading outline, review sanitized Markdown before pasting formatted text, and undo or redo changes across the whole post. New drafts can start from the blog or theme's own Hugo archetypes, and any complete page bundle can be duplicated with its images and unknown front matter intact.
+
 When the post needs an image, drag it into the app. Plumbago copies it into the page bundle, avoids filename collisions, and helps add alternative text or a caption. When the article is ready, open the local Hugo preview or, once hosting is configured, jump directly to the public site. Plumbago checks that Hugo can build the website before it creates a Git version and uploads anything.
 
 Behind the scenes, a post remains pleasantly ordinary:

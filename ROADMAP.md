@@ -172,12 +172,15 @@ Definition of done: a new writer can create or open a blog, understand the next 
 
 ### 1.2.0 — Writing studio
 
-Status: planned
+Status: released on 2026-08-22 — [v1.2.0](https://github.com/gabuvns/plumbago/releases/tag/v1.2.0)
 
-- [ ] Add portable rich blocks for tables, callouts, code, footnotes, embeds, galleries, and common Hugo shortcodes.
-- [ ] Clean pasted content from browsers and document editors before showing the exact Markdown result.
-- [ ] Add internal-link selection, post outlines, reusable Hugo-archetype templates, duplication, and complete undo/redo.
-- [ ] Keep the generated source ordinary Markdown and standard Hugo constructs.
+- [x] Add an insert palette for tables, callouts, code, footnotes, summary breaks, figures, video embeds, galleries, and common built-in Hugo shortcodes, always showing the exact source first.
+- [x] Review pasted browser or document-editor content as cleaned Markdown versus plain text before inserting it.
+- [x] Add a navigable post outline and searchable Hugo-aware internal-link picker.
+- [x] Discover project and theme archetypes for new posts and duplicate a post as a safe draft with collision-free page-bundle assets.
+- [x] Add bounded, per-post undo/redo for body and metadata with keyboard shortcuts and no interference from autosave revisions.
+- [x] Keep every generated result ordinary Markdown, standard Hugo constructs, or the blog's own archetype output.
+- [x] Verify keyboard, screen-reader, responsive, EN-US, PT-BR, browser-demo, real-Hugo, and packaged-build behavior.
 
 Definition of done: a writer can create a media-rich article without remembering Markdown syntax, while the file remains fully editable outside Plumbago.
 

@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('plumbago', {
   readPost: (id) => ipcRenderer.invoke('plumbago:read-post', id),
   savePost: (post) => ipcRenderer.invoke('plumbago:save-post', post),
   createPost: (input) => ipcRenderer.invoke('plumbago:create-post', input),
+  listArchetypes: () => ipcRenderer.invoke('plumbago:list-archetypes'),
+  duplicatePost: (id, input) => ipcRenderer.invoke('plumbago:duplicate-post', id, input),
   deletePost: (id) => ipcRenderer.invoke('plumbago:delete-post', id),
   taxonomyIndex: () => ipcRenderer.invoke('plumbago:taxonomy-index'),
   previewTaxonomyChange: (input) => ipcRenderer.invoke('plumbago:taxonomy-preview-change', input),

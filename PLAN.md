@@ -2,6 +2,35 @@
 
 This file tracks the active milestone. The longer product sequence and definitions of done live in [ROADMAP.md](ROADMAP.md).
 
+## Next milestone: 1.3.0 — Migration and external writing
+
+The next product cycle will focus on reviewed migrations, external-writing conflict resolution, and multilingual publishing. Its ordered scope remains in [ROADMAP.md](ROADMAP.md).
+
+## Completed milestone: 1.2.0 — Writing studio
+
+Goal: a writer can shape a polished, media-rich Hugo article without memorizing Markdown or shortcodes, while seeing and retaining portable source at every step.
+
+### Product work
+
+- [x] Add a source-transparent insert palette for portable rich blocks and built-in Hugo shortcodes.
+- [x] Add safe paste review with cleaned Markdown, plain-text fallback, exact source, and explicit insertion.
+- [x] Add outline navigation and searchable internal links that use Hugo-aware `relref` references.
+- [x] Discover reusable Hugo archetypes, expose them during post creation, and duplicate page bundles safely as drafts.
+- [x] Add bounded per-post undo/redo across content and metadata, including standard keyboard shortcuts.
+- [x] Polish the responsive, accessible English and Brazilian Portuguese writing workflow and browser demos.
+- [x] Update the friendly README, changelog, and roadmap.
+
+### Release gate
+
+- [x] Portable block, paste cleanup, outline, internal-link, history, archetype, duplication, IPC, and product-contract tests pass.
+- [x] Unknown front matter, bundle images, multilingual filenames, and external-editor revision safety remain intact.
+- [x] `npm test`, `npm run check`, and `npm audit --audit-level=high` pass.
+- [x] Browser demos cover rich insertion, paste review, outline/link navigation, templates, duplication, undo, and redo in EN-US and PT-BR.
+- [x] Windows, Linux, macOS Intel, and macOS Apple Silicon packages build with honest signing status.
+- [x] Close `CHANGELOG.md`, bump package metadata, publish `v1.2.0`, and verify every download.
+
+Released on 2026-08-22: [Plumbago v1.2.0 — Writing Studio](https://github.com/gabuvns/plumbago/releases/tag/v1.2.0).
+
 ## Completed milestone: 1.1.0 — Trusted first publish
 
 Goal: a writer always understands the next safe step from local Hugo folder to verified public site, without being trapped in a wizard or asked to reconstruct the workflow from separate screens.
