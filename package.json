@@ -1,6 +1,6 @@
 {
   "name": "plumbago-hugo-ui",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Plumbago: a friendly Hugo UI manager for Windows and WSL",
   "desktopName": "plumbago.desktop",
   "author": "Plumbago contributors",
