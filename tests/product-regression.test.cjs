@@ -114,6 +114,7 @@ test('aceita assinatura de releases por secrets sem bloquear pacotes unsigned', 
     assert.match(workflow, new RegExp(`secrets\\.${secret}`), `${secret} não está conectado ao release`)
   }
   assert.match(workflow, /producing the supported unsigned package/)
+  assert.match(workflow, /unset "\$variable"/)
   assert.doesNotMatch(workflow, /echo .*\$CSC_(?:LINK|KEY_PASSWORD)/)
 })
 

@@ -82,7 +82,13 @@ jobs:
             echo "Platform signing credentials are configured for ${{ matrix.signing }}."
           fi
       - name: Package application
-        run: ${{ matrix.command }} --config.extraMetadata.plumbago.githubOAuthClientId="${{ vars.PLUMBAGO_GITHUB_CLIENT_ID }}"
+        shell: bash
+        run: |
+          for variable in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!variable:-}" ]; then unset "$variable"; fi
+          done
+          if [ -z "${CSC_LINK:-}" ]; then export CSC_IDENTITY_AUTO_DISCOVERY=false; fi
+          ${{ matrix.command }} --config.extraMetadata.plumbago.githubOAuthClientId="${{ vars.PLUMBAGO_GITHUB_CLIENT_ID }}"
       - name: Upload packaged application
         uses: actions/upload-artifact@v7
         with:
