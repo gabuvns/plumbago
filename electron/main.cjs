@@ -419,6 +419,7 @@ function registerIpc() {
   ipcMain.handle('plumbago:calendar-sync-changes', async () => service.syncCalendarChanges(requireBlog(), { githubToken: await optionalGitHubToken() }))
   ipcMain.handle('plumbago:calendar-save-timezone', (_event, timeZone) => service.saveCalendarTimeZone(requireBlog(), timeZone))
   ipcMain.handle('plumbago:calendar-enable-automation', async (_event, input) => service.enableCalendarAutomation(requireBlog(), input, { githubToken: await ensureGitHubToken(), cloudflareToken: input?.provider === 'cloudflare-pages' ? await ensureCloudflareToken() : cloudflareToken }))
+  ipcMain.handle('plumbago:calendar-update-frequency', async (_event, input) => service.updateCalendarAutomationFrequency(requireBlog(), input, { githubToken: await ensureGitHubToken() }))
   ipcMain.handle('plumbago:calendar-disable-automation', async () => service.disableCalendarAutomation(requireBlog(), { githubToken: await ensureGitHubToken() }))
   ipcMain.handle('plumbago:calendar-run-automation', async () => service.runCalendarAutomationNow(requireBlog(), { githubToken: await ensureGitHubToken() }))
   ipcMain.handle('plumbago:import-images', async (_event, postId) => {

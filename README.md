@@ -43,6 +43,8 @@ The guide reads the real Hugo, Git, repository, and hosting state instead of ask
 
 Plumbago can connect an existing GitHub repository or create one for you. The guided publishing setup can also add the Hugo deployment workflow and configure GitHub Pages, so a first-time blogger does not need to assemble the hosting pieces by hand.
 
+Normal deploys run only when the blog is pushed. If you schedule posts that must become public while Plumbago is closed, the editorial calendar can explicitly enable a background publication clock. It defaults to once an hour, can be adjusted from every 30 minutes to once a day, and shows the number of expected workflow runs before it changes GitHub. Existing twice-hourly clocks remain visible until you choose a slower frequency.
+
 If setup needs help, **Save diagnostics** creates a small JSON report you can attach to an issue. It records versions and readiness states, but deliberately omits tokens, account names, post content, full paths, remote addresses, and public URLs.
 
 Official builds offer **Continue with GitHub** through a one-time browser code. After authorization, Plumbago can create an empty repository and upload the verified Hugo source from the same action. HTTPS is the default so new writers do not need to prepare SSH keys; the credential is supplied to Git only for the network operation and is never stored in the remote URL or blog files. If Git author details are missing, Plumbago uses the account name and GitHub's private `users.noreply.github.com` address instead of exposing the writer's personal email. GitHub CLI, SSH, and fine-grained tokens remain available as explicit fallbacks.

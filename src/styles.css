@@ -1271,6 +1271,12 @@ button { color: inherit; }
 .calendar-automation p { margin: 2px 0 0; color: #7e756f; font-size: 8px; line-height: 1.4; }
 .calendar-automation small { margin-top: 2px; color: #8f8781; font-size: 7px; }
 .calendar-automation-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.calendar-automation-frequency { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(190px, .65fr) minmax(220px, 1fr) auto; align-items: end; gap: 9px; padding: 8px; color: #5e5651; border: 1px solid #ded8e8; border-radius: 7px; background: #ffffffb8; }
+.calendar-automation-frequency label { display: grid; gap: 4px; color: #655d58; font-size: 8px; font-weight: 700; }
+.calendar-automation-frequency select { width: 100%; min-height: 32px; padding: 0 28px 0 9px; color: #4f4742; border: 1px solid #d4cdc7; border-radius: 6px; outline: 0; background: white; font: inherit; font-weight: 500; }
+.calendar-automation-frequency select:focus-visible { border-color: var(--brand); box-shadow: 0 0 0 3px #524DE117; }
+.calendar-automation-frequency div strong { font-size: 8px; }
+.calendar-automation-frequency div small { margin-top: 3px; font-size: 7.5px; line-height: 1.4; }
 .calendar-automation-impact { grid-column: 2 / -1; display: flex; align-items: flex-start; gap: 6px; padding: 7px 8px; color: #795e23; border-radius: 6px; background: #fff2cf; font-size: 8px; line-height: 1.4; }
 .calendar-sync-failure { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px; color: #8b3f49; border: 1px solid #e4bfc2; border-radius: 8px; background: #fff3f4; }
 .calendar-sync-failure strong, .calendar-sync-failure p, .calendar-sync-failure small { display: block; }
@@ -1726,6 +1732,8 @@ button { color: inherit; }
   .calendar-next { grid-column: span 2; }
   .calendar-automation { grid-template-columns: auto minmax(0, 1fr); }
   .calendar-automation > .button, .calendar-automation-actions { grid-column: 2; justify-self: end; }
+  .calendar-automation-frequency { grid-template-columns: minmax(170px, .75fr) minmax(200px, 1fr); }
+  .calendar-automation-frequency > .button { grid-column: 2; justify-self: end; }
   .calendar-viewbar { align-items: flex-start; flex-direction: column; }
   .calendar-viewbar { overflow-x: auto; }
   .calendar-viewbar nav, .calendar-viewbar > div { flex: none; }
@@ -1828,6 +1836,8 @@ button { color: inherit; }
   .calendar-summary { grid-template-columns: repeat(2, 1fr); padding-inline: 12px; }
   .calendar-next { grid-column: 1 / -1; }
   .calendar-automation { margin-inline: 12px; }
+  .calendar-automation-frequency { grid-template-columns: 1fr; }
+  .calendar-automation-frequency > .button { grid-column: 1; justify-self: stretch; }
   .calendar-viewbar { padding-inline: 12px; }
   .calendar-viewbar nav button { padding-inline: 7px; }
   .calendar-viewbar nav button svg { display: none; }

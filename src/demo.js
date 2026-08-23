@@ -300,6 +300,7 @@ export function createDemoBridge() {
   }
   let demoTimeZone = 'America/Sao_Paulo'
   let demoAutomationEnabled = demoQuery.get('calendar') !== 'automation-off'
+  let demoAutomationInterval = Number(demoQuery.get('frequency')) || 60
   let demoCalendarSyncPending = ['sync-pending', 'sync-failed'].includes(demoQuery.get('calendar'))
   let demoCalendarSyncFailure = demoQuery.get('calendar') === 'sync-failed'
   let githubConnected = demoQuery.get('github') !== 'signin'
@@ -606,7 +607,7 @@ export function createDemoBridge() {
       const states = ['published', 'scheduled', 'unscheduled', 'draft', 'scheduled-draft', 'expired']
       const summary = { total: items.length, ...Object.fromEntries(states.map((state) => [state, items.filter((item) => item.state === state).length])) }
       const next = items.filter((item) => item.state === 'scheduled').sort((left, right) => left.effectiveAt.localeCompare(right.effectiveAt))[0] || null
-      return { timeZone: demoTimeZone, timeZoneConfigured: true, now, items, summary, next, automation: { provider: 'github-pages', supported: true, enabled: demoAutomationEnabled, workflow: '.github/workflows/plumbago-pages.yml', repository: { fullName: 'voce/blog' }, branch: 'main', intervalMinutes: 30, overdue: demoQuery.get('calendar') === 'overdue', pendingSync: demoAutomationEnabled && demoCalendarSyncPending, localChanges: demoCalendarSyncPending ? 1 : 0, ahead: 0, lastRun: demoAutomationEnabled ? { state: demoQuery.get('calendar') === 'overdue' ? 'failed' : 'success', updatedAt: '2026-08-11T11:43:00.000Z', runUrl: 'https://github.com/voce/blog/actions' } : { state: 'not-configured', updatedAt: '' } } }
+      return { timeZone: demoTimeZone, timeZoneConfigured: true, now, items, summary, next, automation: { provider: 'github-pages', supported: true, enabled: demoAutomationEnabled, workflow: '.github/workflows/plumbago-pages.yml', repository: { fullName: 'voce/blog' }, branch: 'main', intervalMinutes: demoAutomationInterval, runsPerDay: Math.round(1440 / demoAutomationInterval), overdue: demoQuery.get('calendar') === 'overdue', pendingSync: demoAutomationEnabled && demoCalendarSyncPending, localChanges: demoCalendarSyncPending ? 1 : 0, ahead: 0, lastRun: demoAutomationEnabled ? { state: demoQuery.get('calendar') === 'overdue' ? 'failed' : 'success', updatedAt: '2026-08-11T11:43:00.000Z', runUrl: 'https://github.com/voce/blog/actions' } : { state: 'not-configured', updatedAt: '' } } }
     },
     previewCalendarChange: async (input) => demoCalendarPreview(posts, input),
     applyCalendarChange: async (input) => {
@@ -623,7 +624,8 @@ export function createDemoBridge() {
     },
     syncCalendarChanges: async () => { demoCalendarSyncPending = false; return { required: true, state: 'synced', log: ['Conteúdo enviado ao repositório remoto.'] } },
     saveCalendarTimeZone: async (value) => { demoTimeZone = value; return { timeZone: value, changed: true } },
-    enableCalendarAutomation: async () => { demoAutomationEnabled = true; return true },
+    enableCalendarAutomation: async (input = {}) => { demoAutomationEnabled = true; demoAutomationInterval = Number(input.intervalMinutes) || 60; return true },
+    updateCalendarAutomationFrequency: async (input = {}) => { demoAutomationInterval = Number(input.intervalMinutes) || 60; return true },
     disableCalendarAutomation: async () => { demoAutomationEnabled = false; return true },
     runCalendarAutomationNow: async () => ({ requestedAt: new Date().toISOString() }),
     gitStatus: async () => ({ branch: 'main', remote: 'git@github.com:voce/blog.git', changes: [' M content/posts/cores-do-inverno/index.pt-br.md'] }),

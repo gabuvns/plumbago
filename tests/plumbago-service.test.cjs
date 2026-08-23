@@ -13,6 +13,7 @@ const httpService = require('../electron/core/http.cjs')
 const themeCompatibility = require('../electron/services/theme-compatibility.cjs')
 const themeConfigFiles = require('../electron/services/theme-configurator/config-files.cjs')
 const themeConfigMutations = require('../electron/services/theme-configurator/mutations.cjs')
+const workflowSchedule = require('../electron/core/workflow-schedule.cjs')
 
 const execFileAsync = promisify(execFile)
 
@@ -969,11 +970,26 @@ test('identifica repositórios GitHub e calcula a URL padrão do Pages', () => {
   assert.match(workflow, /actions\/upload-pages-artifact@v5/)
   assert.match(workflow, /actions\/deploy-pages@v5/)
   assert.match(workflow, /dart-sass-\$\{DART_SASS_VERSION\}-linux-x64/)
-  assert.match(workflow, /cron: "13,43 \* \* \* \*"/)
-  assert.match(workflow, /timezone: "Etc\/UTC"/)
+  assert.doesNotMatch(workflow, /schedule:/)
   assert.doesNotMatch(workflow, /--buildFuture|buildFuture/)
   assert.deepEqual(YAML.parse(workflow).on.push.branches, ['main', 'master', 'feature/draft'])
+  const scheduled = service.githubPagesWorkflow('main', '0.148.2', { scheduled: true })
+  assert.equal(YAML.parse(scheduled).on.schedule[0].cron, '13 * * * *')
+  assert.equal(YAML.parse(scheduled).on.schedule[0].timezone, 'Etc/UTC')
   assert.equal(YAML.parse(service.githubPagesWorkflow('main', '0.148.2', { scheduled: false })).on.schedule, undefined)
+})
+
+test('normaliza, detecta e atualiza as frequências suportadas sem reescrever o workflow', () => {
+  assert.equal(workflowSchedule.DEFAULT_WORKFLOW_INTERVAL_MINUTES, 60)
+  assert.equal(workflowSchedule.workflowCron(30), '13,43 * * * *')
+  assert.equal(workflowSchedule.workflowCron(60), '13 * * * *')
+  assert.equal(workflowSchedule.workflowCron(1440), '13 3 * * *')
+  assert.equal(workflowSchedule.workflowRunsPerDay(60), 24)
+  assert.equal(workflowSchedule.workflowIntervalFromSource('schedule:\n  - cron: "13,43 * * * *"'), 30)
+  assert.equal(workflowSchedule.workflowIntervalFromSource('schedule:\n  - cron: "5 4 * * 1"'), 0)
+  const custom = '# keep me\nschedule:\n  - cron: "13,43 * * * *"\n    timezone: "America/Sao_Paulo"\n'
+  assert.equal(workflowSchedule.replaceWorkflowInterval(custom, 240), '# keep me\nschedule:\n  - cron: "13 */4 * * *"\n    timezone: "America/Sao_Paulo"\n')
+  assert.throws(() => workflowSchedule.workflowCron(45), /supported background publishing frequency/)
 })
 
 test('prepara assets portáveis para o Direct Upload do Cloudflare', async (t) => {
@@ -1352,12 +1368,15 @@ test('gera um relógio Cloudflare portátil sem gravar credenciais no workflow',
   })
   const parsed = YAML.parse(workflow)
   assert.deepEqual(parsed.on.push.branches, ['main', 'master', 'feature/calendar'])
-  assert.equal(parsed.on.schedule[0].cron, '13,43 * * * *')
+  assert.equal(parsed.on.schedule[0].cron, '13 * * * *')
   assert.equal(parsed.on.schedule[0].timezone, 'America/Sao_Paulo')
   assert.match(workflow, /secrets\.CLOUDFLARE_API_TOKEN/)
   assert.match(workflow, /cloudflare\/wrangler-action@v3/)
   assert.doesNotMatch(workflow, /--buildFuture|buildFuture/)
   assert.doesNotMatch(workflow, /api-token-used-by-the-test/)
+  assert.equal(YAML.parse(service.calendarCloudflareWorkflow({
+    branch: 'main', projectName: 'meu-blog', liveUrl: 'https://meu-blog.pages.dev/', intervalMinutes: 720,
+  })).on.schedule[0].cron, '13 */12 * * *')
 })
 
 test('keeps shared page-bundle assets when only one translation goes to trash', async (t) => {

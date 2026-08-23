@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Make background publication frequency configurable from 30 minutes to once a day, with a one-hour default and clear run-usage guidance.
+- Keep ordinary one-click GitHub Pages deployments push-driven; a periodic Actions schedule is now added only after the writer explicitly enables the editorial publication clock.
+- Detect existing twice-hourly workflows and update only their cron trigger, preserving the rest of the workflow and creating a recovery point before syncing.
+
 ## 1.2.0 — 2026-08-22
 
 - Turn the editor into a source-transparent Writing Studio with portable rich blocks, built-in Hugo shortcodes, safe paste review, outline navigation, and internal links.

@@ -2,6 +2,7 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const { githubRequest } = require('../core/http.cjs')
 const { run } = require('../core/runtime.cjs')
+const { workflowIntervalFromSource } = require('../core/workflow-schedule.cjs')
 const { runHugo } = require('./hugo.cjs')
 const {
   defaultGitHubPagesUrl,
@@ -98,7 +99,7 @@ async function ensureGitHubIdentity(root, token) {
   })
 }
 
-async function configureGitHubPages(root, token) {
+async function configureGitHubPages(root, token, options = {}) {
   const context = await validateBlog(root)
   const status = await gitStatus(root)
   const repository = parseGitHubRemote(status.remote)
@@ -110,8 +111,13 @@ async function configureGitHubPages(root, token) {
   const metadata = await siteMetadata(root)
   const workflowDirectory = path.join(root, '.github', 'workflows')
   const workflowPath = path.join(workflowDirectory, 'plumbago-pages.yml')
-  const workflowContents = githubPagesWorkflow(branch, hugoVersion, { timeZone: metadata.timeZone })
   const previousWorkflow = await fs.readFile(workflowPath, 'utf8').catch(() => '')
+  const previouslyScheduled = /\n\s*schedule\s*:/m.test(previousWorkflow)
+  const workflowContents = githubPagesWorkflow(branch, hugoVersion, {
+    timeZone: metadata.timeZone,
+    scheduled: typeof options.scheduled === 'boolean' ? options.scheduled : previouslyScheduled,
+    intervalMinutes: options.intervalMinutes || workflowIntervalFromSource(previousWorkflow),
+  })
   const workflowChanged = previousWorkflow !== workflowContents
   await fs.mkdir(workflowDirectory, { recursive: true })
   if (workflowChanged) await fs.writeFile(workflowPath, workflowContents, 'utf8')

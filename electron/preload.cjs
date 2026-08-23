@@ -68,6 +68,7 @@ contextBridge.exposeInMainWorld('plumbago', {
   syncCalendarChanges: () => ipcRenderer.invoke('plumbago:calendar-sync-changes'),
   saveCalendarTimeZone: (timeZone) => ipcRenderer.invoke('plumbago:calendar-save-timezone', timeZone),
   enableCalendarAutomation: (input) => ipcRenderer.invoke('plumbago:calendar-enable-automation', input),
+  updateCalendarAutomationFrequency: (input) => ipcRenderer.invoke('plumbago:calendar-update-frequency', input),
   disableCalendarAutomation: () => ipcRenderer.invoke('plumbago:calendar-disable-automation'),
   runCalendarAutomationNow: () => ipcRenderer.invoke('plumbago:calendar-run-automation'),
   gitStatus: () => ipcRenderer.invoke('plumbago:git-status'),

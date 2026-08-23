@@ -15,6 +15,7 @@ const emptyCalendar = {
   automation: { supported: false, enabled: false, provider: 'none', workflow: '', lastRun: { state: 'unavailable' } },
 }
 const views = ['month', 'week', 'agenda', 'unscheduled']
+const automationIntervals = [30, 60, 120, 240, 360, 720, 1440]
 
 export function EditorialCalendar({ onClose, onOpenPost, onChanged, onDeploy, notify }) {
   const { t, locale } = useI18n()
@@ -27,6 +28,7 @@ export function EditorialCalendar({ onClose, onOpenPost, onChanged, onDeploy, no
   const [dropRequest, setDropRequest] = useState(null)
   const [timeZone, setTimeZone] = useState('Etc/UTC')
   const [automationConfirm, setAutomationConfirm] = useState('')
+  const [automationInterval, setAutomationInterval] = useState(60)
   const cursorInitialized = useRef(false)
 
   const load = useCallback(async () => {
@@ -35,6 +37,7 @@ export function EditorialCalendar({ onClose, onOpenPost, onChanged, onDeploy, no
       const result = await api.editorialCalendar()
       setCalendar(result)
       setTimeZone(result.timeZone)
+      setAutomationInterval(result.automation?.intervalMinutes || 60)
       if (!cursorInitialized.current) {
         setCursor(startMonth(calendarDate(result.now || new Date().toISOString(), result.timeZone)))
         cursorInitialized.current = true
@@ -63,10 +66,19 @@ export function EditorialCalendar({ onClose, onOpenPost, onChanged, onDeploy, no
     setWorking(action)
     try {
       const result = action === 'enable'
-        ? await api.enableCalendarAutomation({ provider: calendar.automation.provider, timeZone: calendar.timeZone })
+        ? await api.enableCalendarAutomation({ provider: calendar.automation.provider, timeZone: calendar.timeZone, intervalMinutes: automationInterval })
         : await api.disableCalendarAutomation()
       notify(result?.warning || t(action === 'enable' ? 'calendar.notice.automationEnabled' : 'calendar.notice.automationDisabled'), result?.warning ? 'error' : 'success')
       setAutomationConfirm('')
+      await load()
+    } catch (error) { notify(friendlyError(error, t), 'error') } finally { setWorking('') }
+  }
+
+  async function saveAutomationInterval() {
+    setWorking('frequency')
+    try {
+      await api.updateCalendarAutomationFrequency({ intervalMinutes: automationInterval })
+      notify(t('calendar.notice.frequencyUpdated'))
       await load()
     } catch (error) { notify(friendlyError(error, t), 'error') } finally { setWorking('') }
   }
@@ -133,7 +145,7 @@ export function EditorialCalendar({ onClose, onOpenPost, onChanged, onDeploy, no
         <div className="calendar-next"><small>{t('calendar.next')}</small><strong>{calendar.next ? calendar.next.title : t('calendar.noNext')}</strong><span>{calendar.next ? formatMoment(calendar.next.effectiveAt, locale, calendar.timeZone) : t('calendar.noNextCopy')}</span></div>
       </section>
 
-      <AutomationCard calendar={calendar} working={working} confirming={automationConfirm} onChange={changeAutomation} onRun={runNow} onSync={syncChanges} onOpenRun={openAutomationRun} onDeploy={onDeploy} t={t} locale={locale} />
+      <AutomationCard calendar={calendar} working={working} confirming={automationConfirm} interval={automationInterval} onIntervalChange={setAutomationInterval} onSaveInterval={saveAutomationInterval} onChange={changeAutomation} onRun={runNow} onSync={syncChanges} onOpenRun={openAutomationRun} onDeploy={onDeploy} t={t} locale={locale} />
 
       <div className="calendar-viewbar">
         <nav>{views.map((name) => <button key={name} className={view === name ? 'active' : ''} onClick={() => changeView(name)}>{name === 'month' ? <LayoutGrid size={14} /> : name === 'week' ? <CalendarClock size={14} /> : <List size={14} />} {t(`calendar.view.${name}`)}</button>)}</nav>
@@ -157,16 +169,26 @@ function Summary({ icon, value, label, tone = '' }) {
   return <div className={tone}><span>{icon}</span><strong>{value}</strong><small>{label}</small></div>
 }
 
-function AutomationCard({ calendar, working, confirming, onChange, onRun, onSync, onOpenRun, onDeploy, t, locale }) {
+function AutomationCard({ calendar, working, confirming, interval, onIntervalChange, onSaveInterval, onChange, onRun, onSync, onOpenRun, onDeploy, t, locale }) {
   const automation = calendar.automation
   const state = !automation.supported ? 'unsupported' : automation.enabled ? automation.pendingSync ? 'syncPending' : automation.overdue ? 'overdue' : automation.lastRun?.state === 'failed' ? 'failed' : 'enabled' : 'disabled'
+  const frequency = t(`calendar.automation.frequency.${interval}`)
+  const runs = Math.round(1440 / interval)
+  const runsLabel = t(`calendar.automation.runsPerDay.${runs === 1 ? 'one' : 'other'}`, { runs })
+  const runsDetail = t(`calendar.automation.runsDetail.${runs === 1 ? 'one' : 'other'}`, { runs })
+  const frequencyChanged = automation.enabled && interval !== automation.intervalMinutes
   return <section className={`calendar-automation ${state}`}>
     <span>{['failed', 'overdue', 'syncPending'].includes(state) ? <AlertCircle size={20} /> : automation.enabled ? <Cloud size={20} /> : <Settings2 size={20} />}</span>
-    <div><strong>{t(`calendar.automation.${state}`)}</strong><p>{t(`calendar.automation.${state}Copy`, { provider: providerName(automation.provider, t), minutes: automation.intervalMinutes || 30 })}</p>{automation.lastRun?.updatedAt && <small>{t('calendar.automation.lastRun', { date: formatMoment(automation.lastRun.updatedAt, locale, calendar.timeZone) })}</small>}</div>
+    <div><strong>{t(`calendar.automation.${state}`)}</strong><p>{t(`calendar.automation.${state}Copy`, { provider: providerName(automation.provider, t), frequency: t(`calendar.automation.frequency.${automation.intervalMinutes || interval}`) })}</p>{automation.lastRun?.updatedAt && <small>{t('calendar.automation.lastRun', { date: formatMoment(automation.lastRun.updatedAt, locale, calendar.timeZone) })}</small>}</div>
     {!automation.supported && <button className="button quiet" onClick={onDeploy}><Rocket size={14} /> {t('calendar.automation.chooseProvider')}</button>}
     {automation.supported && !automation.enabled && <button className={confirming === 'enable' ? 'button primary' : 'button quiet'} onClick={() => onChange('enable')} disabled={Boolean(working)}>{working === 'enable' ? <LoaderCircle className="spin" size={14} /> : confirming === 'enable' ? <Check size={14} /> : <Sparkles size={14} />} {t(confirming === 'enable' ? 'calendar.automation.confirmEnable' : 'calendar.automation.enable')}</button>}
     {automation.enabled && <div className="calendar-automation-actions">{automation.pendingSync && <button className="button primary" onClick={onSync} disabled={Boolean(working)}>{working === 'sync' ? <LoaderCircle className="spin" size={14} /> : <RefreshCw size={14} />} {t('calendar.automation.syncNow')}</button>}{automation.lastRun?.runUrl && <button className="button quiet" onClick={onOpenRun}><ArrowRight size={14} /> {t('calendar.automation.openRun')}</button>}<button className="button quiet" onClick={onRun} disabled={Boolean(working)}>{working === 'run' ? <LoaderCircle className="spin" size={14} /> : <Play size={14} />} {t('calendar.automation.runNow')}</button><button className={confirming === 'disable' ? 'button danger' : 'button quiet'} onClick={() => onChange('disable')} disabled={Boolean(working)}>{working === 'disable' ? <LoaderCircle className="spin" size={14} /> : confirming === 'disable' ? <Check size={14} /> : <CircleOff size={14} />} {t(confirming === 'disable' ? 'calendar.automation.confirmDisable' : 'calendar.automation.disable')}</button></div>}
-    {confirming === 'enable' && <div className="calendar-automation-impact"><TriangleAlert size={14} /><span>{t(`calendar.automation.consent.${automation.provider}`)}</span></div>}
+    {automation.supported && <div className="calendar-automation-frequency">
+      <label>{t('calendar.automation.frequencyLabel')}<select value={interval} onChange={(event) => onIntervalChange(Number(event.target.value))} disabled={Boolean(working)}>{automationIntervals.map((minutes) => <option key={minutes} value={minutes}>{t(`calendar.automation.frequency.${minutes}`)}</option>)}</select></label>
+      <div><strong>{runsLabel}</strong><small>{t('calendar.automation.frequencyCost')}</small></div>
+      {frequencyChanged && <button className="button primary compact" onClick={onSaveInterval} disabled={Boolean(working)}>{working === 'frequency' ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />} {t('calendar.automation.updateFrequency')}</button>}
+    </div>}
+    {confirming === 'enable' && <div className="calendar-automation-impact"><TriangleAlert size={14} /><span>{t(`calendar.automation.consent.${automation.provider}`, { frequency, runsDetail })}</span></div>}
   </section>
 }
 
