@@ -157,6 +157,71 @@ Status: released on 2026-08-13 — [v1.0.0](https://github.com/gabuvns/plumbago/
 
 Definition of done: a writer can install and meaningfully customize a supported theme without editing configuration files, while unsupported themes remain fully usable through their original configuration.
 
+### 1.1.0 — Trusted first publish
+
+Status: release candidate
+
+- [x] Combine blog health, design, first content, GitHub, preview, and deployment into one resumable launch guide.
+- [x] Detect completed work automatically, recommend one next action, and let established custom sites skip optional guidance without hiding the underlying tools.
+- [x] Return writers to the guide after each focused setup flow and keep the guide available after dismissal.
+- [x] Export a privacy-conscious local diagnostic report without tokens, post content, full paths, or remote credentials.
+- [x] Prepare Windows signing and macOS signing/notarization credentials in release CI while keeping unsigned builds available until project certificates exist.
+- [x] Verify the journey in English and Brazilian Portuguese, with keyboard navigation, screen-reader status, and a real packaged-build gate.
+
+Definition of done: a new writer can create or open a blog, understand the next safe step, preview it, connect publishing, and reach a verified public URL without assembling the workflow or opening a terminal.
+
+### 1.2.0 — Writing studio
+
+Status: planned
+
+- [ ] Add portable rich blocks for tables, callouts, code, footnotes, embeds, galleries, and common Hugo shortcodes.
+- [ ] Clean pasted content from browsers and document editors before showing the exact Markdown result.
+- [ ] Add internal-link selection, post outlines, reusable Hugo-archetype templates, duplication, and complete undo/redo.
+- [ ] Keep the generated source ordinary Markdown and standard Hugo constructs.
+
+Definition of done: a writer can create a media-rich article without remembering Markdown syntax, while the file remains fully editable outside Plumbago.
+
+### 1.3.0 — Migration and external writing
+
+Status: planned
+
+- [ ] Add dry-run importers for WordPress, Medium, Substack, Markdown folders, and recoverable RSS/Atom content.
+- [ ] Map metadata, download images, detect duplicates, preserve originals, and generate reviewed redirects.
+- [ ] Add an external-writing inbox for Obsidian and filesystem changes with source-aware comparison and conflict resolution.
+- [ ] Add a translation matrix for missing counterparts, shared resources, localized slugs, and paired publishing.
+
+Definition of done: a writer can migrate or continue writing elsewhere without duplicate posts, broken images, silent overwrites, or lost public addresses.
+
+### 1.4.0 — Site operations and audience
+
+Status: planned
+
+- [ ] Guide custom domains, DNS, HTTPS, `www`/apex redirects, and provider-specific verification.
+- [ ] Add preview deployments, production comparison, deployment history, and safe rollback.
+- [ ] Integrate explicit privacy-aware analytics, comments, newsletter signup, social images, redirects, and 404 health.
+
+Definition of done: a writer can operate and understand a live blog without switching among hosting dashboards for routine work.
+
+### 1.5.0 — Collaboration
+
+Status: planned
+
+- [ ] Add author profiles, draft ownership, review requests, comments, approvals, and protected production publishing.
+- [ ] Present branch-based drafts and Git conflicts as visual editorial choices without force pushes or hidden history loss.
+- [ ] Support shareable provider preview URLs and safe recovery across multiple computers.
+
+Definition of done: two writers can draft, review, resolve a conflict, and publish without using Git's command-line or code-review terminology.
+
+### 2.0.0 — Plumbago ecosystem
+
+Status: planned
+
+- [ ] Define versioned, permission-aware adapters for themes, editor blocks, importers, hosting, analytics, and review checks.
+- [ ] Publish tested starter blogs and compatibility metadata without allowing extensions arbitrary renderer or filesystem access.
+- [ ] Keep every extension optional and every resulting Hugo project portable without Plumbago.
+
+Definition of done: a third party can extend a supported product boundary without a core patch or access to unrestricted Electron capabilities.
+
 ## Current baseline
 
-Version `1.0.0` provides GitHub connection, one-click deployment, external post refresh, human-readable history, local recovery points, recoverable deletion, a blog-wide media library, deterministic site review, a hardened editorial calendar, protected published posts, accurate Markdown heading hierarchy, persistent editor reading preferences, per-blog native Windows or WSL Hugo selection, recoverable taxonomy management, a portable manager for Hugo pages and public routes, and safe visual theme customization backed by real Hugo previews and rollback. The planned 1.0 roadmap is complete.
+Version `1.0.3` provides GitHub connection, one-click deployment, external post refresh, human-readable history, local recovery points, recoverable deletion, a blog-wide media library, deterministic site review, a hardened editorial calendar, protected published posts, accurate Markdown heading hierarchy, persistent interface and editor reading preferences, per-blog native Windows or WSL Hugo selection, recoverable taxonomy management, a portable manager for Hugo pages and public routes, safe visual theme customization, and in-app update installation. The planned 1.0 roadmap is complete; 1.1 now focuses those capabilities into a trusted first-publish journey.

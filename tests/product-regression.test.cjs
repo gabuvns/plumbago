@@ -108,6 +108,15 @@ test('empacota a identidade OAuth pública usada pelo login do GitHub', () => {
   assert.match(main, /packageMetadata\.plumbago\?\.githubOAuthClientId/)
 })
 
+test('aceita assinatura de releases por secrets sem bloquear pacotes unsigned', () => {
+  const workflow = read('.github/workflows/release.yml')
+  for (const secret of ['WIN_CSC_LINK', 'WIN_CSC_KEY_PASSWORD', 'MAC_CSC_LINK', 'MAC_CSC_KEY_PASSWORD', 'APPLE_ID', 'APPLE_APP_SPECIFIC_PASSWORD', 'APPLE_TEAM_ID']) {
+    assert.match(workflow, new RegExp(`secrets\\.${secret}`), `${secret} não está conectado ao release`)
+  }
+  assert.match(workflow, /producing the supported unsigned package/)
+  assert.doesNotMatch(workflow, /echo .*\$CSC_(?:LINK|KEY_PASSWORD)/)
+})
+
 test('mantém as entradas principais como fachadas modulares', () => {
   const rendererEntry = read('src/App.jsx')
   const electronEntry = read('electron/plumbago-service.cjs')
@@ -161,6 +170,9 @@ test('mantém as entradas principais como fachadas modulares', () => {
     'electron/services/trash.cjs',
     'electron/services/updates.cjs',
     'src/features/settings/UpdatePanel.jsx',
+    'src/features/onboarding/LaunchGuide.jsx',
+    'src/lib/launch-guide.js',
+    'electron/core/diagnostics.cjs',
     'src/features/setup/HugoSetupModal.jsx',
     'src/features/posts/DeletePostModal.jsx',
   ]

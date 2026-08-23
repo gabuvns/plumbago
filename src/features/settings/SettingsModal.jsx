@@ -1,5 +1,5 @@
 import { createElement, useEffect, useState } from 'react'
-import { Accessibility, AlertTriangle, ArrowUpRight, Bug, ClipboardCopy, ExternalLink, FileText, FolderOpen, GitBranch, Github, Globe2, HardDrive, Heart, ImagePlus, Info, Languages, LoaderCircle, LockKeyhole, Plug, Plus, Rocket, Save, SlidersHorizontal, Terminal, UploadCloud } from 'lucide-react'
+import { Accessibility, AlertTriangle, ArrowUpRight, Bug, ClipboardCopy, ExternalLink, FileDown, FileText, FolderOpen, GitBranch, Github, Globe2, HardDrive, Heart, ImagePlus, Info, Languages, LoaderCircle, LockKeyhole, Plug, Plus, Rocket, Save, SlidersHorizontal, Terminal, UploadCloud } from 'lucide-react'
 import { api } from '../../app/api'
 import { Modal } from '../../components/ui/Modal'
 import { supportedLanguages, useI18n } from '../../i18n'
@@ -78,6 +78,15 @@ export function SettingsModal({ context, accessibility, onAccessibilityChange, o
 
   function openProjectUrl(url) {
     api.openPublishingUrl(url).catch((error) => notify(friendlyError(error, t), 'error'))
+  }
+
+  async function exportDiagnostics() {
+    try {
+      const result = await api.exportDiagnostics()
+      if (result?.saved) notify(t('launchGuide.diagnosticsSaved'))
+    } catch (error) {
+      notify(friendlyError(error, t), 'error')
+    }
   }
 
   function changeEditorFontSize(event) {
@@ -232,6 +241,7 @@ export function SettingsModal({ context, accessibility, onAccessibilityChange, o
                 <button className="button quiet" type="button" onClick={() => openProjectUrl(PROJECT_LINKS.website)}><ExternalLink size={15} /> {t('about.website')}</button>
                 <button className="button quiet" type="button" onClick={() => openProjectUrl(PROJECT_LINKS.releases)}><ArrowUpRight size={15} /> {t('about.releases')}</button>
                 <button className="button quiet" type="button" onClick={() => openProjectUrl(PROJECT_LINKS.issues)}><Bug size={15} /> {t('about.reportIssue')}</button>
+                <button className="button quiet" type="button" onClick={exportDiagnostics}><FileDown size={15} /> {t('launchGuide.diagnostics')}</button>
               </div>
             </section>
             <UpdatePanel notify={notify} />

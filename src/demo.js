@@ -229,7 +229,9 @@ function demoPagePreview(pages, input) {
 }
 
 export function createDemoBridge() {
-  let posts = [...samplePosts]
+  const demoQuery = new URLSearchParams(window.location.search)
+  const demoLaunchScenario = demoQuery.get('launch') || 'established'
+  let posts = demoLaunchScenario === 'new' ? [] : [...samplePosts]
   let pages = samplePages.map((page) => ({ ...page, aliases: [...page.aliases], menus: [...page.menus], resources: [...page.resources], translations: [...page.translations], descendants: [...page.descendants], unknownFields: [...page.unknownFields] }))
   let recoveryPoints = [
     { id: 'demo-recovery-theme', reason: 'before-theme-change', label: '', createdAt: '2026-08-10T15:20:00.000Z', targets: ['hugo.toml', 'themes/hugo-papermod'] },
@@ -263,8 +265,7 @@ export function createDemoBridge() {
     const summary = { total: findings.length, errors: findings.filter((item) => item.severity === 'error').length, warnings: findings.filter((item) => item.severity === 'warning').length, recommendations: findings.filter((item) => item.severity === 'recommendation').length, fixable: findings.filter((item) => item.fix).length, postsChecked: posts.length }
     return { findings, summary: { ...summary, ready: summary.errors === 0, score: Math.max(0, 100 - summary.errors * 20 - summary.warnings * 6 - summary.recommendations * 2) }, checkedAt: new Date().toISOString() }
   }
-  let context = { root: '/home/voce/meu-blog', config: 'hugo.toml', runtime: { kind: 'wsl', distro: 'Ubuntu' }, hugo: 'hugo v0.123.7', hugoExecutable: '/usr/bin/hugo', git: 'git version 2.43.0', theme: 'hugo-papermod' }
-  const demoQuery = new URLSearchParams(window.location.search)
+  let context = { root: demoLaunchScenario === 'new' ? '/home/voce/novo-blog' : '/home/voce/meu-blog', config: 'hugo.toml', runtime: { kind: 'wsl', distro: 'Ubuntu' }, hugo: 'hugo v0.123.7', hugoExecutable: '/usr/bin/hugo', git: 'git version 2.43.0', theme: demoLaunchScenario === 'new' ? '' : 'hugo-papermod' }
   const demoHugoScenario = demoQuery.get('hugo') || 'dual'
   const demoWslHome = demoHugoScenario === 'wsl-home'
   if (demoWslHome) context = { ...context, root: '\\\\wsl.localhost\\Ubuntu\\home\\voce\\meu-blog' }
@@ -303,7 +304,9 @@ export function createDemoBridge() {
   let demoCalendarSyncFailure = demoQuery.get('calendar') === 'sync-failed'
   let githubConnected = demoQuery.get('github') !== 'signin'
   let cloudflareConnected = demoQuery.get('cloudflare') !== 'signin'
-  let demoDeployment = demoQuery.get('deploy') === 'progress'
+  let demoDeployment = demoLaunchScenario === 'new'
+    ? { provider: '', state: 'idle', step: '', progress: 0, log: [], error: '', warning: '', liveUrl: '', accountId: '', projectName: '', deploymentId: '', dashboardUrl: '', customDomainUrl: '' }
+    : demoQuery.get('deploy') === 'progress'
     ? { provider: 'cloudflare-pages', state: 'uploading', step: 'upload', progress: 61, log: ['Hugo production build completed.', 'Uploaded 34 of 62 website files.'], error: '', warning: '', liveUrl: 'https://meu-blog.pages.dev/', accountId: 'a'.repeat(32), projectName: 'meu-blog', deploymentId: 'demo-deployment', dashboardUrl: 'https://dash.cloudflare.com/', customDomainUrl: '' }
     : demoQuery.get('deploy') === 'setup'
       ? { provider: '', state: 'idle', step: '', progress: 0, log: [], error: '', warning: '', liveUrl: '', accountId: '', projectName: '', deploymentId: '', dashboardUrl: '', customDomainUrl: '' }
@@ -399,7 +402,7 @@ export function createDemoBridge() {
       return preset
     },
     deleteThemePreset: async (id) => { demoThemePresets = demoThemePresets.filter((item) => item.id !== id); return { id } },
-    siteSettings: async () => ({ title: 'Meu blog', baseURL: 'https://voce.github.io/blog/', languageCode: 'pt-BR', copyright: '© 2026 Você', timeZone: demoTimeZone, hostingProvider: 'github-pages', publicUrl: 'https://voce.github.io/blog/', hostingConfigured: true, theme: context.theme, config: 'hugo.toml' }),
+    siteSettings: async () => ({ title: demoLaunchScenario === 'new' ? 'Novo blog' : 'Meu blog', baseURL: demoLaunchScenario === 'new' ? 'http://localhost:1313/' : 'https://voce.github.io/blog/', languageCode: 'pt-BR', copyright: '© 2026 Você', timeZone: demoTimeZone, hostingProvider: demoLaunchScenario === 'new' ? 'none' : 'github-pages', publicUrl: demoLaunchScenario === 'new' ? '' : 'https://voce.github.io/blog/', hostingConfigured: demoLaunchScenario !== 'new', theme: context.theme, config: 'hugo.toml' }),
     saveSiteSettings: async (input) => ({ ...input, publicUrl: input.hostingProvider === 'none' ? '' : input.publicUrl, hostingConfigured: input.hostingProvider !== 'none' && Boolean(input.publicUrl), theme: context.theme, config: 'hugo.toml' }),
     openTheme: async () => true,
     listPosts: async () => posts,
@@ -616,10 +619,13 @@ export function createDemoBridge() {
     gitConfig: async () => ({ branch: 'main', remote: 'git@github.com:voce/blog.git', name: 'Artista Plumbago', email: 'artista@example.com', changes: [] }),
     saveGitConfig: async (config) => ({ branch: 'main', ...config, changes: [] }),
     syncGit: async () => ({ log: ['Alterações salvas em um commit.', 'Conteúdo enviado ao repositório remoto.'], status: { branch: 'main', remote: 'git@github.com:voce/blog.git', changes: [] } }),
-    publishingStatus: async () => ({ branch: 'main', remote: 'git@github.com:voce/blog.git', changes: [' M content/posts/cores-do-inverno/index.pt-br.md'], repository: { owner: 'voce', repository: 'blog', fullName: 'voce/blog', url: 'https://github.com/voce/blog' }, site: { title: 'Meu blog', baseURL: 'https://voce.github.io/blog/', hostingProvider: 'github-pages', publicUrl: 'https://voce.github.io/blog/', hostingConfigured: true }, liveUrl: 'https://voce.github.io/blog/', deployment: { state: 'live', conclusion: 'success', runUrl: 'https://github.com/voce/blog/actions', updatedAt: new Date().toISOString(), name: 'Deploy Hugo site' } }),
+    publishingStatus: async () => demoLaunchScenario === 'new'
+      ? { branch: 'main', remote: '', changes: [], repository: null, site: { title: 'Novo blog', baseURL: 'http://localhost:1313/', hostingProvider: 'none', publicUrl: '', hostingConfigured: false }, liveUrl: '', deployment: { state: 'not-configured' } }
+      : { branch: 'main', remote: 'git@github.com:voce/blog.git', changes: [' M content/posts/cores-do-inverno/index.pt-br.md'], repository: { owner: 'voce', repository: 'blog', fullName: 'voce/blog', url: 'https://github.com/voce/blog' }, site: { title: 'Meu blog', baseURL: 'https://voce.github.io/blog/', hostingProvider: 'github-pages', publicUrl: 'https://voce.github.io/blog/', hostingConfigured: true }, liveUrl: 'https://voce.github.io/blog/', deployment: { state: 'live', conclusion: 'success', runUrl: 'https://github.com/voce/blog/actions', updatedAt: new Date().toISOString(), name: 'Deploy Hugo site' } },
     publishBlog: async () => ({ log: ['Hugo build completed successfully.', 'Conteúdo enviado ao repositório remoto.'], status: { branch: 'main', remote: 'git@github.com:voce/blog.git', changes: [], repository: { owner: 'voce', repository: 'blog', fullName: 'voce/blog', url: 'https://github.com/voce/blog' }, site: { title: 'Meu blog', baseURL: 'https://voce.github.io/blog/', hostingProvider: 'github-pages', publicUrl: 'https://voce.github.io/blog/', hostingConfigured: true }, liveUrl: 'https://voce.github.io/blog/', deployment: { state: 'deploying', conclusion: '', runUrl: 'https://github.com/voce/blog/actions', updatedAt: new Date().toISOString(), name: 'Deploy Hugo site' } } }),
     openPublishingUrl: async () => true,
     copyText: async () => true,
+    exportDiagnostics: async () => ({ saved: true }),
     githubStatus: async () => ({ configured: true, connected: githubConnected, persistent: githubConnected, authorization: githubConnected ? { repository: true, workflow: true, scopes: ['repo', 'workflow', 'read:user'] } : null, account: githubConnected ? { login: 'voce', name: 'Você', avatarUrl: 'https://github.com/identicons/voce.png', profileUrl: 'https://github.com/voce' } : null }),
     beginGitHubSignIn: async () => ({ deviceCode: 'demo-device', userCode: 'PLUM-BAGO', verificationUri: 'https://github.com/login/device', expiresIn: 900, interval: 5 }),
     completeGitHubSignIn: async () => { githubConnected = true; return { state: 'complete', persistent: true, authorization: { repository: true, workflow: true, scopes: ['repo', 'workflow', 'read:user'] }, account: { login: 'voce', name: 'Você', avatarUrl: 'https://github.com/identicons/voce.png', profileUrl: 'https://github.com/voce' } } },

@@ -7,6 +7,7 @@ import { BloggerImportModal } from '../features/importing/BloggerImportModal'
 import { HistoryModal } from '../features/history/HistoryModal'
 import { MediaLibrary } from '../features/media/MediaLibrary'
 import { Welcome } from '../features/onboarding/Welcome'
+import { LaunchGuide } from '../features/onboarding/LaunchGuide'
 import { PageManager } from '../features/pages/PageManager'
 import { DeletePostModal } from '../features/posts/DeletePostModal'
 import { NewPostModal } from '../features/posts/NewPostModal'
@@ -23,6 +24,7 @@ import { ThemeManagerModal } from '../features/themes/ThemeManagerModal'
 import { useI18n } from '../i18n'
 import { friendlyError } from '../lib/errors'
 import { applyAccessibilityPreferences, readAccessibilityPreferences } from '../lib/accessibility'
+import { readLaunchGuidePreferences } from '../lib/launch-guide'
 import { api, emptyContext } from './api'
 import { isPostPublished, postPublicationTime, rebaseQueuedSubmission, reconcileSavedPost, savedSnapshot } from './editor-save-state'
 
@@ -59,6 +61,8 @@ export default function App() {
   const [hugoSetupOpen, setHugoSetupOpen] = useState(false)
   const [bloggerOpen, setBloggerOpen] = useState(false)
   const [themesOpen, setThemesOpen] = useState(false)
+  const [launchGuideOpen, setLaunchGuideOpen] = useState(false)
+  const [gitStartupChecked, setGitStartupChecked] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [publishingStatus, setPublishingStatus] = useState(null)
   const [publishingReview, setPublishingReview] = useState(null)
@@ -73,12 +77,15 @@ export default function App() {
   const externalRefreshRef = useRef(false)
   const externalSignatureRef = useRef('')
   const pendingGitActionRef = useRef(null)
+  const launchGuideReturnRef = useRef(false)
+  const launchGuideAutoRootRef = useRef('')
   const editorStateRef = useRef(null)
   const tRef = useRef(t)
   tRef.current = t
 
   useEffect(() => { applyAccessibilityPreferences(accessibility) }, [accessibility])
   useEffect(() => { setPublishedRevisionId(''); setPublicationClock(Date.now()) }, [activeId])
+  useEffect(() => { setGitStartupChecked(false); launchGuideAutoRootRef.current = '' }, [context.root])
 
   const notify = useCallback((message, kind = 'success') => {
     setToast({ message, kind })
@@ -262,6 +269,7 @@ export default function App() {
         setContext(value)
         setCreateBlogOpen(false)
         await Promise.all([refreshPosts(undefined, true), refreshSiteSettings()])
+        setLaunchGuideOpen(true)
         notify(value.themeWarning ? t('notice.blogCreatedThemeWarning', { detail: value.themeWarning }) : t('notice.blogCreated'), value.themeWarning ? 'error' : 'success')
       }
     } catch (error) { notify(friendlyError(error, t), 'error') } finally { setBusy(false); setReady(true) }
@@ -318,6 +326,7 @@ export default function App() {
       setNewPostOpen(false)
       await refreshPosts(created.id)
       notify(t('notice.draftCreated'))
+      resumeLaunchGuide()
     } catch (error) { notify(friendlyError(error, t), 'error') } finally { setBusy(false) }
   }
 
@@ -470,7 +479,7 @@ export default function App() {
     }
   }, [notify, requestGitSetup, t])
 
-  const finishGitSetup = useCallback(async () => {
+  async function finishGitSetup() {
     const nextAction = pendingGitActionRef.current
     pendingGitActionRef.current = null
     setGitSetupOpen(false)
@@ -478,10 +487,11 @@ export default function App() {
       const nextContext = await api.getContext()
       if (nextContext) setContext(nextContext)
       if (nextAction) await nextAction()
+      else resumeLaunchGuide()
     } catch (error) {
       notify(friendlyError(error, t), 'error')
     }
-  }, [notify, t])
+  }
 
   const finishHugoSetup = useCallback(async (providedContext = null) => {
     try {
@@ -506,11 +516,40 @@ export default function App() {
     api.gitReadiness()
       .then((status) => { if (!status.ready) requestGitSetup() })
       .catch((error) => notify(friendlyError(error, t), 'error'))
+      .finally(() => setGitStartupChecked(true))
   }, [context.hugo, context.root, notify, ready, requestGitSetup, t])
+
+  useEffect(() => {
+    if (!ready || !context.root || !context.hugo || !gitStartupChecked || gitSetupOpen || hugoSetupOpen || !site || launchGuideAutoRootRef.current === context.root) return
+    launchGuideAutoRootRef.current = context.root
+    const preferences = readLaunchGuidePreferences(context.root)
+    const incomplete = !context.theme || posts.length === 0 || !site.hostingConfigured || !site.publicUrl
+    if (!preferences.seen && incomplete) setLaunchGuideOpen(true)
+  }, [context.hugo, context.root, context.theme, gitSetupOpen, gitStartupChecked, hugoSetupOpen, posts.length, ready, site])
 
   function closeGitSetup() {
     pendingGitActionRef.current = null
     setGitSetupOpen(false)
+    resumeLaunchGuide()
+  }
+
+  function resumeLaunchGuide() {
+    if (!launchGuideReturnRef.current) return
+    launchGuideReturnRef.current = false
+    Promise.all([refreshSiteSettings(), refreshContext()])
+      .catch(() => {})
+      .finally(() => setLaunchGuideOpen(true))
+  }
+
+  function handleLaunchAction(action) {
+    launchGuideReturnRef.current = true
+    setLaunchGuideOpen(false)
+    if (action === 'hugo') setHugoSetupOpen(true)
+    else if (action === 'git') requestGitSetup()
+    else if (action === 'theme') setThemesOpen(true)
+    else if (action === 'post') setNewPostOpen(true)
+    else if (action === 'github') showGitHub()
+    else if (action === 'deploy') showDeploy()
   }
 
   async function openPublish() {
@@ -632,7 +671,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar context={context} onChooseBlog={chooseBlog} onImages={() => setImagesOpen(true)} onThemes={() => setThemesOpen(true)} onHistory={() => setHistoryOpen(true)} onCalendar={showCalendar} onTaxonomies={showTaxonomies} onPages={showPages} onReview={showReview} onHealth={() => setHealthOpen(true)} onImport={() => setBloggerOpen(true)} onSettings={() => setSettingsOpen(true)} />
+      <Sidebar context={context} onChooseBlog={chooseBlog} onLaunch={() => setLaunchGuideOpen(true)} onImages={() => setImagesOpen(true)} onThemes={() => setThemesOpen(true)} onHistory={() => setHistoryOpen(true)} onCalendar={showCalendar} onTaxonomies={showTaxonomies} onPages={showPages} onReview={showReview} onHealth={() => setHealthOpen(true)} onImport={() => setBloggerOpen(true)} onSettings={() => setSettingsOpen(true)} />
       <PostList posts={posts} activeId={activeId} taxonomyFilters={taxonomyFilters} onSelect={selectPost} onNew={() => setNewPostOpen(true)} onDelete={requestDelete} onRemoveTaxonomyFilter={(target) => setTaxonomyFilters((current) => current.filter((item) => item !== target))} onClearTaxonomyFilters={() => setTaxonomyFilters([])} />
       <main className="content-area">
         <header className="topbar">
@@ -642,14 +681,15 @@ export default function App() {
         </header>
         {post ? <Editor post={post} locked={publishedLocked} onUnlock={() => { setPublishedRevisionId(post.id); notify(t('editor.revisionStarted')) }} onChange={(change) => { if (publishedLocked) { notify(t('editor.lockedAction'), 'error'); return }; setSaveError(null); setPost((current) => ({ ...current, ...change })) }} onSave={save} onOpenImages={() => setImagesOpen(true)} onDropImages={addDroppedImages} saveState={{ saving, dirty, error: saveError }} /> : <div className="empty-editor"><FileText size={34} /><h2>{t('empty.title')}</h2><p>{t('empty.copy')}</p><button className="button primary" onClick={() => setNewPostOpen(true)}><Plus size={17} /> {t('posts.new')}</button></div>}
       </main>
-      {newPostOpen && <NewPostModal onClose={() => setNewPostOpen(false)} onCreate={create} busy={busy} />}
+      {launchGuideOpen && <LaunchGuide context={context} posts={posts} site={site} onClose={() => setLaunchGuideOpen(false)} onAction={handleLaunchAction} notify={notify} />}
+      {newPostOpen && <NewPostModal onClose={() => { setNewPostOpen(false); resumeLaunchGuide() }} onCreate={create} busy={busy} />}
       {deleteTarget && <DeletePostModal post={deleteTarget} busy={busy} onClose={() => setDeleteTarget(null)} onDelete={removePost} />}
       {createBlogOpen && <CreateBlogModal onClose={() => setCreateBlogOpen(false)} onCreate={createBlog} busy={busy} />}
       {publishOpen && <PublishModal status={publishingStatus} review={publishingReview} busy={busy} phase={publishPhase} error={publishError} log={publishLog} onClose={() => setPublishOpen(false)} onPublish={publish} onReview={() => { setPublishOpen(false); setReviewOpen(true) }} onRefresh={refreshPublishingStatus} onSettings={showGitHub} />}
       {imagesOpen && <MediaLibrary post={post} onClose={() => setImagesOpen(false)} onAdd={addImages} onDrop={addDroppedImages} onInsert={insertMedia} onFeatured={setFeaturedMedia} onChanged={refreshAfterMediaChange} prepare={prepareMediaMutation} notify={notify} />}
-      {themesOpen && <ThemeManagerModal context={context} onClose={() => setThemesOpen(false)} onInstall={installTheme} onDeactivate={deactivateTheme} onRefreshContext={refreshContext} onManageHugo={() => setHugoSetupOpen(true)} onSiteSettingsChanged={setSite} busy={busy} notify={notify} />}
-      {githubOpen && <GitHubSetupModal context={context} onClose={() => { setGitHubOpen(false); refreshSiteSettings().catch(() => {}) }} onDeploy={showDeploy} notify={notify} />}
-      {deployOpen && <DeploymentSetupModal context={context} onClose={() => { setDeployOpen(false); refreshSiteSettings().catch(() => {}) }} onGitHub={() => { setDeployOpen(false); setGitHubOpen(true) }} onSiteChanged={setSite} notify={notify} />}
+      {themesOpen && <ThemeManagerModal context={context} onClose={() => { setThemesOpen(false); resumeLaunchGuide() }} onInstall={installTheme} onDeactivate={deactivateTheme} onRefreshContext={refreshContext} onManageHugo={() => setHugoSetupOpen(true)} onSiteSettingsChanged={setSite} busy={busy} notify={notify} />}
+      {githubOpen && <GitHubSetupModal context={context} onClose={() => { setGitHubOpen(false); refreshSiteSettings().catch(() => {}).finally(resumeLaunchGuide) }} onDeploy={showDeploy} notify={notify} />}
+      {deployOpen && <DeploymentSetupModal context={context} onClose={() => { setDeployOpen(false); refreshSiteSettings().catch(() => {}).finally(resumeLaunchGuide) }} onGitHub={() => { setDeployOpen(false); setGitHubOpen(true) }} onSiteChanged={setSite} notify={notify} />}
       {historyOpen && <HistoryModal post={post} onClose={() => setHistoryOpen(false)} onPostRestored={handleHistoryPostRestored} onSiteRestored={handleHistorySiteRestored} notify={notify} />}
       {calendarOpen && <Suspense fallback={<div className="app-loading"><LoaderCircle className="spin" /></div>}><EditorialCalendar onClose={() => setCalendarOpen(false)} onOpenPost={selectPost} onChanged={handleReviewChanged} onDeploy={() => { setCalendarOpen(false); setDeployOpen(true) }} notify={notify} /></Suspense>}
       {taxonomiesOpen && <TaxonomyManager filters={taxonomyFilters} onApplyFilters={setTaxonomyFilters} onChanged={handleReviewChanged} onClose={() => setTaxonomiesOpen(false)} notify={notify} />}
@@ -657,7 +697,7 @@ export default function App() {
       {reviewOpen && <Suspense fallback={<div className="app-loading"><LoaderCircle className="spin" /></div>}><ReviewModal onClose={() => setReviewOpen(false)} onOpenPost={selectPost} onChanged={handleReviewChanged} notify={notify} /></Suspense>}
       {healthOpen && <PublishingHealthModal onClose={() => setHealthOpen(false)} onAction={handleHealthAction} notify={notify} />}
       {gitSetupOpen && <GitSetupModal onClose={closeGitSetup} onReady={finishGitSetup} notify={notify} />}
-      {hugoSetupOpen && <HugoSetupModal onClose={() => setHugoSetupOpen(false)} onReady={finishHugoSetup} onContextChange={setContext} notify={notify} />}
+      {hugoSetupOpen && <HugoSetupModal onClose={() => { setHugoSetupOpen(false); resumeLaunchGuide() }} onReady={async (nextContext) => { await finishHugoSetup(nextContext); resumeLaunchGuide() }} onContextChange={setContext} notify={notify} />}
       {bloggerOpen && <BloggerImportModal onClose={() => setBloggerOpen(false)} onImported={handleBloggerImported} notify={notify} />}
       {settingsOpen && <SettingsModal context={context} accessibility={accessibility} onAccessibilityChange={setAccessibility} onClose={() => setSettingsOpen(false)} onChooseBlog={() => { setSettingsOpen(false); chooseBlog() }} onCreateBlog={() => { setSettingsOpen(false); setCreateBlogOpen(true) }} onSync={showPublish} onDeploy={showDeploy} onGitHub={showGitHub} onGitSetup={() => { setSettingsOpen(false); requestGitSetup(() => setSettingsOpen(true)) }} onHugoSetup={() => { setSettingsOpen(false); setHugoSetupOpen(true) }} onSiteSettingsChanged={setSite} notify={notify} />}
       {toast && <div className={`toast ${toast.kind}`}>{toast.kind === 'success' && <Check size={17} />}{toast.message}</div>}

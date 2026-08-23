@@ -4,6 +4,7 @@ const path = require('node:path')
 const packageMetadata = require('../package.json')
 const service = require('./plumbago-service.cjs')
 const updater = require('./core/updater.cjs')
+const { buildDiagnosticsReport, diagnosticsFilename } = require('./core/diagnostics.cjs')
 
 app.setName('Plumbago')
 
@@ -259,6 +260,36 @@ function registerIpc() {
     if (!text) throw new Error('There is no diagnostic information to copy.')
     clipboard.writeText(text)
     return true
+  })
+  ipcMain.handle('plumbago:export-diagnostics', async () => {
+    const root = requireBlog()
+    const settled = await Promise.allSettled([
+      service.validateBlog(root),
+      service.gitReadiness(root),
+      service.siteSettings(root),
+      service.publishingStatus(root),
+      service.deploymentStatus(root, { githubToken: await optionalGitHubToken(), cloudflareToken }),
+      updater.updateStatus(),
+    ])
+    const value = (index) => settled[index].status === 'fulfilled' ? settled[index].value : {}
+    const report = buildDiagnosticsReport({
+      app: { version: app.getVersion(), packaged: app.isPackaged, platform: process.platform, architecture: process.arch },
+      context: value(0),
+      validation: value(0),
+      git: value(1),
+      site: value(2),
+      publishing: value(3),
+      deployment: value(4),
+      update: value(5),
+    })
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Save Plumbago diagnostics',
+      defaultPath: path.join(app.getPath('documents'), diagnosticsFilename()),
+      filters: [{ name: 'JSON', extensions: ['json'] }],
+    })
+    if (result.canceled || !result.filePath) return { saved: false }
+    await fs.writeFile(result.filePath, `${JSON.stringify(report, null, 2)}\n`, 'utf8')
+    return { saved: true }
   })
   ipcMain.handle('plumbago:github-status', async () => {
     await ensureGitHubToken().catch(() => '')

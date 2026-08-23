@@ -17,6 +17,7 @@ jobs:
         include:
           - name: Linux x64
             os: ubuntu-latest
+            signing: none
             command: npx electron-builder --linux AppImage --x64 --publish never
             artifact: linux-x64
             files: |
@@ -24,6 +25,7 @@ jobs:
               release/latest-linux.yml
           - name: Windows x64
             os: windows-latest
+            signing: windows
             command: npx electron-builder --win nsis --x64 --publish never
             artifact: windows-x64
             files: |
@@ -32,17 +34,24 @@ jobs:
               release/latest.yml
           - name: macOS Apple Silicon
             os: macos-latest
+            signing: macos
             command: npx electron-builder --mac dmg --arm64 --publish never
             artifact: macos-arm64
             files: release/*.dmg
           - name: macOS Intel
             os: macos-15-intel
+            signing: macos
             command: npx electron-builder --mac dmg --x64 --publish never
             artifact: macos-x64
             files: release/*.dmg
     runs-on: ${{ matrix.os }}
     env:
-      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      CSC_IDENTITY_AUTO_DISCOVERY: ${{ matrix.signing == 'none' && 'false' || 'true' }}
+      CSC_LINK: ${{ matrix.signing == 'windows' && secrets.WIN_CSC_LINK || matrix.signing == 'macos' && secrets.MAC_CSC_LINK || '' }}
+      CSC_KEY_PASSWORD: ${{ matrix.signing == 'windows' && secrets.WIN_CSC_KEY_PASSWORD || matrix.signing == 'macos' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       RELEASE_TAG: ${{ github.event.release.tag_name }}
     steps:
       - name: Check out release tag
@@ -60,6 +69,18 @@ jobs:
         run: npm ci
       - name: Build renderer
         run: npm run build
+      - name: Report package trust level
+        shell: bash
+        run: |
+          if [ "${{ matrix.signing }}" = "none" ]; then
+            echo "::notice::This target does not use platform signing."
+          elif [ -z "$CSC_LINK" ]; then
+            echo "::notice::No ${{ matrix.signing }} certificate is configured; producing the supported unsigned package."
+          elif [ "${{ matrix.signing }}" = "macos" ] && { [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_SPECIFIC_PASSWORD" ] || [ -z "$APPLE_TEAM_ID" ]; }; then
+            echo "::notice::The macOS package will be signed, but notarization credentials are incomplete."
+          else
+            echo "Platform signing credentials are configured for ${{ matrix.signing }}."
+          fi
       - name: Package application
         run: ${{ matrix.command }} --config.extraMetadata.plumbago.githubOAuthClientId="${{ vars.PLUMBAGO_GITHUB_CLIENT_ID }}"
       - name: Upload packaged application

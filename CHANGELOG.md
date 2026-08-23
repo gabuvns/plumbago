@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 — 2026-08-22
+
+- Add a resumable first-publish guide that turns Plumbago's existing setup, design, writing, GitHub, preview, and deployment tools into one writer-first journey.
+- Detect completed work from the real Hugo project and recommend one next action while allowing established custom sites to skip optional guidance.
+- Add a privacy-conscious diagnostic export and prepare release CI for trusted Windows and macOS signing credentials.
 
 ## 1.0.0 — 2026-08-13
 

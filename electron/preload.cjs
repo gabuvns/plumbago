@@ -79,6 +79,7 @@ contextBridge.exposeInMainWorld('plumbago', {
   publishBlog: (message) => ipcRenderer.invoke('plumbago:publish-blog', message),
   openPublishingUrl: (url) => ipcRenderer.invoke('plumbago:open-publishing-url', url),
   copyText: (text) => ipcRenderer.invoke('plumbago:copy-text', text),
+  exportDiagnostics: () => ipcRenderer.invoke('plumbago:export-diagnostics'),
   githubStatus: () => ipcRenderer.invoke('plumbago:github-status'),
   beginGitHubSignIn: () => ipcRenderer.invoke('plumbago:github-begin-sign-in'),
   completeGitHubSignIn: (deviceCode) => ipcRenderer.invoke('plumbago:github-complete-sign-in', deviceCode),

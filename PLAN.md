@@ -2,6 +2,29 @@
 
 This file tracks the active milestone. The longer product sequence and definitions of done live in [ROADMAP.md](ROADMAP.md).
 
+## Active milestone: 1.1.0 — Trusted first publish
+
+Goal: a writer always understands the next safe step from local Hugo folder to verified public site, without being trapped in a wizard or asked to reconstruct the workflow from separate screens.
+
+### Product work
+
+- [x] Add a persistent, resumable launch guide for tools, design, content, source backup, preview, and deployment.
+- [x] Derive progress from the real blog, Git, GitHub, hosting, and deployment state instead of a fragile checklist.
+- [x] Recommend one next action, return after focused setup, and allow optional steps to be explicitly skipped for established custom sites.
+- [x] Keep the guide discoverable after dismissal and celebrate a verified live URL with direct local/public preview actions.
+- [x] Add a saveable diagnostic report that excludes secrets, content, full paths, and credential-bearing remotes.
+- [x] Prepare conditional Windows certificate and macOS signing/notarization secrets in release CI, with clear unsigned fallback until credentials are configured.
+- [x] Update the friendly README and changelog around the first-publish experience.
+
+### Release gate
+
+- [x] EN-US and PT-BR keys remain in parity.
+- [x] Progress derivation, persistence, diagnostics redaction, IPC, and signing-workflow regression tests pass.
+- [ ] `npm test`, `npm run check`, and `npm audit --audit-level=high` pass.
+- [x] Browser demos cover a new blog, an established custom blog, a resumed guide, and a live site without console errors.
+- [ ] Windows, Linux, macOS Intel, and macOS Apple Silicon packages build; signing state is reported honestly.
+- [ ] Close `CHANGELOG.md`, bump package metadata, tag `v1.1.0`, publish the GitHub Release, and verify every platform asset.
+
 ## Completed milestone: 0.7.1 — GitHub Connect
 
 [v0.7.1](https://github.com/gabuvns/plumbago/releases/tag/v0.7.1) supersedes `v0.7.0` with the complete Device Flow IPC fix and Windows, Linux, macOS Intel, and macOS Apple Silicon downloads.

@@ -35,11 +35,13 @@ Plumbago checks the content folder every few seconds. Posts created or changed b
 
 1. [Download Plumbago](https://github.com/gabuvns/plumbago/releases/latest) for Windows, Linux, or macOS.
 2. Open an existing Hugo site or let Plumbago create a new one.
-3. If Hugo or Git is missing, use the guided setup for the exact environment where the blog lives.
-4. Create a draft and write your first post.
-5. Connect a Git repository when you are ready to publish.
+3. Follow the launch guide's one recommended next step: prepare tools, choose a look, write, connect GitHub, then deploy.
+
+The guide reads the real Hugo, Git, repository, and hosting state instead of asking you to maintain a checklist. Optional steps can be skipped and restored, every focused setup returns to the same journey, and the guide remains available in the sidebar after you close it. It considers the journey complete only after a public address is verified.
 
 Plumbago can connect an existing GitHub repository or create one for you. The guided publishing setup can also add the Hugo deployment workflow and configure GitHub Pages, so a first-time blogger does not need to assemble the hosting pieces by hand.
+
+If setup needs help, **Save diagnostics** creates a small JSON report you can attach to an issue. It records versions and readiness states, but deliberately omits tokens, account names, post content, full paths, remote addresses, and public URLs.
 
 Official builds offer **Continue with GitHub** through a one-time browser code. After authorization, Plumbago can create an empty repository and upload the verified Hugo source from the same action. HTTPS is the default so new writers do not need to prepare SSH keys; the credential is supplied to Git only for the network operation and is never stored in the remote URL or blog files. If Git author details are missing, Plumbago uses the account name and GitHub's private `users.noreply.github.com` address instead of exposing the writer's personal email. GitHub CLI, SSH, and fine-grained tokens remain available as explicit fallbacks.
 
@@ -154,7 +156,7 @@ Packages are written to `release/`. Building Windows packages from Linux may req
 
 A published GitHub release tagged `v<package-version>` starts the cross-platform workflow. It builds a Windows x64 installer, a Linux x64 AppImage, and DMGs for Intel and Apple Silicon Macs, then attaches them to the same release.
 
-The macOS packages are currently unsigned, so macOS updates remain a manual download. Windows and Linux releases include the metadata used by the in-app updater.
+Release CI supports Windows and macOS signing credentials when the project certificates are configured, and reports the trust level of every package. Until those certificates exist, the official Windows and macOS downloads remain unsigned; Windows and Linux still include the metadata used by the in-app updater.
 
 The project website lives in `site/` and deploys to the standard GitHub Pages address after changes reach `main`.
 
